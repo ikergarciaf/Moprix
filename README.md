@@ -19,7 +19,7 @@ It uses the Python standard library at runtime: no mandatory third-party depende
 - TCP connect scanning with service labels and conservative banner collection.
 - IPv4 and IPv6 hostname resolution.
 - HTTP security-header assessment with explanatory findings and an indicative score.
-- Passive technology hints based on observable HTTP headers and a bounded response sample.
+- Response-based technology hints based on observable HTTP headers and a bounded response sample.
 - TLS certificate, expiry, trust and negotiated protocol/cipher inspection.
 - Optional subdomain wordlist discovery with basic wildcard DNS filtering.
 - Terminal, JSON, Markdown and standalone HTML reports.
@@ -98,7 +98,7 @@ reconkit ports example.com --i-have-permission
 # Select ports and save JSON
 reconkit ports example.com -p 22,80,443,8000-8100 --i-have-permission -o ports.json
 
-# HTTP security headers and passive technology hints
+# HTTP security headers and response-based technology hints
 reconkit headers https://example.com --i-have-permission
 
 # TLS inspection on a custom port
