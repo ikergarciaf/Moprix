@@ -6,7 +6,7 @@
 
 *Read in [English](README.md).*
 
-ReconKit es una herramienta ligera de reconocimiento desde terminal para la fase inicial de una auditoría de seguridad autorizada. Combina descubrimiento de puertos TCP, recogida prudente de banners, revisión de cabeceras HTTP, identificación pasiva de tecnologías web, inspección de certificados TLS y enumeración DNS opcional de subdominios.
+ReconKit es una herramienta ligera de reconocimiento desde terminal para la fase inicial de una auditoría de seguridad autorizada. Combina descubrimiento de puertos TCP, recogida prudente de banners, revisión de cabeceras HTTP, identificación de tecnologías web basada en respuestas, inspección de certificados TLS y enumeración DNS opcional de subdominios.
 
 En tiempo de ejecución utiliza la biblioteca estándar de Python: no necesita dependencias externas obligatorias.
 
