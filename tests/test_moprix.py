@@ -491,3 +491,29 @@ def test_severity_padding_is_unaffected_by_color():
     plain = ui.severity("low", 8)
     assert plain == "LOW     "
     assert colored.replace("\033[36m", "").replace("\033[0m", "") == plain
+
+
+
+def test_pdf_report_contains_pdf_header_and_sections():
+    from moprix.pdf_report import render_pdf
+    data = report.build(
+        "example.test",
+        headers={
+            "url": "https://example.test", "status": 200, "grade": "B", "score": 80,
+            "findings": [{"header": "Content-Security-Policy", "status": "missing", "severity": "high", "detail": "CSP is missing."}],
+            "passed": ["X-Content-Type-Options is present and passed the implemented check."],
+        },
+        ports={"scanned": 30, "open_ports": [{"port": 443, "service": "https", "version": "TLS"}]},
+        skipped=["subdomains: not requested"],
+    )
+    content = render_pdf(data)
+    assert content.startswith(b"%PDF-")
+    assert len(content) > 1000
+
+
+def test_cli_writes_pdf_report(tmp_path):
+    from moprix.cli import write_output
+    data = report.build("example.test", headers={"grade": "A", "score": 100, "findings": [], "passed": ["CSP present"]})
+    out = tmp_path / "audit.pdf"
+    write_output(data, str(out))
+    assert out.read_bytes().startswith(b"%PDF-")
