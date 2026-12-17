@@ -3,8 +3,8 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reconza"
-version = "0.4.0"
+name = "moprix"
+version = "0.5.0"
 description = "Lightweight authorized network reconnaissance and web exposure assessment toolkit"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,22 +20,23 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/ikergarciaf/reconza"
-Documentation = "https://github.com/ikergarciaf/reconza#readme"
-Issues = "https://github.com/ikergarciaf/reconza/issues"
-Source = "https://github.com/ikergarciaf/reconza"
+Homepage = "https://github.com/ikergarciaf/moprix"
+Documentation = "https://github.com/ikergarciaf/moprix#readme"
+Issues = "https://github.com/ikergarciaf/moprix/issues"
+Source = "https://github.com/ikergarciaf/moprix"
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [project.scripts]
-reconza = "reconza.cli:main"
+moprix = "moprix.cli:main"
 
 [tool.setuptools]
-packages = ["reconza"]
+packages = ["moprix", "moprix.data"]
 
 [tool.setuptools.package-data]
-reconza = ["data/*.txt"]
+moprix = ["data/*.txt"]
+"moprix.data" = ["*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

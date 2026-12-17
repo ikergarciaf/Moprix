@@ -1,6 +1,6 @@
-# Guía de uso de Reconza
+# Guía de uso de MopriX
 
-Reconza es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones; no explota vulnerabilidades ni certifica que un sistema sea seguro.
+MopriX es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones; no explota vulnerabilidades ni certifica que un sistema sea seguro.
 
 ## Requisitos
 
@@ -14,13 +14,13 @@ Reconza es una herramienta ligera de terminal para la fase inicial de reconocimi
 ### Windows (PowerShell)
 
 ```powershell
-git clone https://github.com/ikergarciaf/reconza.git
-cd reconza
+git clone https://github.com/ikergarciaf/moprix.git
+cd moprix
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
 python -m pip install -e .
-reconza --help
+moprix --help
 ```
 
 Si PowerShell bloquea la activación, permite la ejecución solo en el proceso actual:
@@ -33,13 +33,13 @@ Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
 ### Linux / macOS
 
 ```bash
-git clone https://github.com/ikergarciaf/reconza.git
-cd reconza
+git clone https://github.com/ikergarciaf/moprix.git
+cd moprix
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
-reconza --help
+moprix --help
 ```
 
 ## Formas de uso
@@ -47,8 +47,8 @@ reconza --help
 ### Modo directo
 
 ```bash
-reconza example.com --i-have-permission
-reconza 192.0.2.10 --i-have-permission
+moprix example.com --i-have-permission
+moprix 192.0.2.10 --i-have-permission
 ```
 
 Al indicar un objetivo sin subcomando se ejecuta el perfil rápido. Escanea los puertos TCP comunes configurados y realiza comprobaciones web/TLS cuando identifica un servicio adecuado. No enumera subdominios.
@@ -56,7 +56,7 @@ Al indicar un objetivo sin subcomando se ejecuta el perfil rápido. Escanea los 
 ### Modo interactivo
 
 ```bash
-reconza
+moprix
 ```
 
 Elige el tipo de reconocimiento e introduce el objetivo. Antes de iniciar cualquier escaneo, escribe `YES` para confirmar que tienes autorización.
@@ -64,11 +64,11 @@ Elige el tipo de reconocimiento e introduce el objetivo. Antes de iniciar cualqu
 ### Comandos específicos
 
 ```bash
-reconza ports example.com --i-have-permission
-reconza headers https://example.com --i-have-permission
-reconza tls example.com --port 8443 --i-have-permission
-reconza subdomains example.com --i-have-permission
-reconza all example.com --include-subdomains --i-have-permission -o informe.html
+moprix ports example.com --i-have-permission
+moprix headers https://example.com --i-have-permission
+moprix tls example.com --port 8443 --i-have-permission
+moprix subdomains example.com --i-have-permission
+moprix all example.com --include-subdomains --i-have-permission -o informe.html
 ```
 
 ## Informes
@@ -82,6 +82,6 @@ Utiliza `-o` para guardar un informe. Se admiten las extensiones `.html`, `.json
 - Las calificaciones de cabeceras son orientativas y no constituyen una auditoría completa de seguridad de aplicaciones.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios mediante wordlist genera consultas DNS y debe limitarse al alcance autorizado.
-- Reconza no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
+- MopriX no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
 
 Verifica manualmente las observaciones y conserva la autorización escrita y los límites de alcance de cada auditoría.

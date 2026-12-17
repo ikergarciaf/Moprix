@@ -1,6 +1,6 @@
 # Security Policy
 
-Reconza is a reconnaissance tool for authorized security testing. Use it only on systems you own or are explicitly authorized to assess.
+MopriX is a reconnaissance tool for authorized security testing. Use it only on systems you own or are explicitly authorized to assess.
 
 ## Reporting a vulnerability
 

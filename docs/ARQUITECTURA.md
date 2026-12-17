@@ -1,8 +1,8 @@
-# Arquitectura de Reconza
+# Arquitectura de MopriX
 
 ## Propósito
 
-Reconza está diseñada para la fase inicial y no intrusiva de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones que ayudan a comprender los servicios expuestos y la configuración web antes de realizar comprobaciones manuales más profundas.
+MopriX está diseñada para la fase inicial y no intrusiva de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones que ayudan a comprender los servicios expuestos y la configuración web antes de realizar comprobaciones manuales más profundas.
 
 No es un escáner de vulnerabilidades, un framework de explotación ni un sustituto de Nmap.
 
@@ -11,7 +11,7 @@ No es un escáner de vulnerabilidades, un framework de explotación ni un sustit
 1. **Entrada y autorización** — la CLI normaliza un dominio, una IP o una URL y exige confirmar la autorización.
 2. **Resolución del objetivo** — el escáner TCP utiliza el resolvedor del sistema y admite IPv4 e IPv6.
 3. **Descubrimiento de servicios** — las conexiones TCP identifican puertos accesibles. Los servicios que envían datos espontáneamente pueden proporcionar un banner. Las sondas HTTP HEAD en claro se limitan a puertos HTTP habituales; HTTPS utiliza clientes compatibles con TLS.
-4. **Auditoría web** — cuando se identifica un endpoint web, Reconza revisa cabeceras de seguridad y recopila indicios tecnológicos a partir de cabeceras y una muestra limitada de la respuesta.
+4. **Auditoría web** — cuando se identifica un endpoint web, MopriX revisa cabeceras de seguridad y recopila indicios tecnológicos a partir de cabeceras y una muestra limitada de la respuesta.
 5. **Inspección TLS** — los endpoints TLS reconocidos se inspeccionan para obtener metadatos del certificado, estado de confianza y protocolo/cifrado negociados.
 6. **Descubrimiento DNS opcional** — la enumeración de subdominios mediante wordlist es un comando separado y opcional en el perfil completo.
 7. **Informes** — los módulos devuelven estructuras de datos que se representan en terminal, JSON, Markdown o HTML independiente.
@@ -20,8 +20,8 @@ No es un escáner de vulnerabilidades, un framework de explotación ni un sustit
 
 | Entrada | Uso previsto | Módulos |
 |---|---|---|
-| `reconza OBJETIVO` / `quick` | Primera revisión rápida | Puertos TCP comunes, cabeceras e indicios web, TLS si se detecta |
-| `reconza` | Uso guiado | Selección interactiva de perfil o módulo |
+| `moprix OBJETIVO` / `quick` | Primera revisión rápida | Puertos TCP comunes, cabeceras e indicios web, TLS si se detecta |
+| `moprix` | Uso guiado | Selección interactiva de perfil o módulo |
 | Subcomandos avanzados | Auditoría focalizada y automatización | Puertos, cabeceras, subdominios, TLS o escaneo completo |
 
 La enumeración de subdominios no se incluye en el modo rápido y debe solicitarse explícitamente en el perfil completo. Así se evitan consultas DNS innecesarias.
@@ -52,7 +52,7 @@ Los módulos son pequeños y devuelven datos estructurados para que la CLI, los 
 
 ## Límites de interpretación
 
-Reconza informa de observaciones, no demuestra que exista o no exista una vulnerabilidad.
+MopriX informa de observaciones, no demuestra que exista o no exista una vulnerabilidad.
 
 - Un banner puede estar oculto, alterado o ser engañoso.
 - Las firmas tecnológicas pueden producir falsos positivos y deben validarse manualmente.

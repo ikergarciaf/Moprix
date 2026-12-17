@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="900" height="210" viewBox="0 0 900 210" role="img" aria-labelledby="title desc">
-  <title id="title">Reconza</title>
-  <desc id="desc">Reconza authorized network reconnaissance toolkit logo.</desc>
+  <title id="title">MopriX</title>
+  <desc id="desc">MopriX authorized network reconnaissance toolkit logo.</desc>
   <rect width="900" height="210" rx="24" fill="#0b1220"/>
   <g transform="translate(48 34)" fill="none" stroke="#35d5c3" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M68 4 126 38v68l-58 34-58-34V38z"/>
@@ -9,6 +9,6 @@
     <path d="M68 18v24M68 102v24M14 72h24M98 72h24"/>
     <path d="m88 52 24-24"/>
   </g>
-  <text x="225" y="112" fill="#f3f7fb" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="8">RECONZA</text>
+  <text x="225" y="112" fill="#f3f7fb" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="76" font-weight="800" letter-spacing="8">MOPRIX</text>
   <text x="230" y="157" fill="#91a4bd" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="21" font-weight="600" letter-spacing="4">AUTHORIZED NETWORK RECONNAISSANCE</text>
 </svg>

@@ -1,12 +1,12 @@
-# Contribuir a Reconza
+# Contribuir a MopriX
 
-Gracias por tu interés en mejorar Reconza.
+Gracias por tu interés en mejorar MopriX.
 
 ## Entorno de desarrollo
 
 ```powershell
-git clone https://github.com/ikergarciaf/reconza.git
-cd reconza
+git clone https://github.com/ikergarciaf/moprix.git
+cd moprix
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip

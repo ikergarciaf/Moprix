@@ -2,10 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
-COPY reconza ./reconza
-RUN pip install --no-cache-dir . && useradd -m reconza
+COPY moprix ./moprix
+RUN pip install --no-cache-dir . && useradd -m moprix
 
-USER reconza
-WORKDIR /home/reconza
-ENTRYPOINT ["reconza"]
+USER moprix
+WORKDIR /home/moprix
+ENTRYPOINT ["moprix"]
 CMD ["--help"]
