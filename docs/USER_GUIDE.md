@@ -68,12 +68,12 @@ moprix ports example.com --i-have-permission
 moprix headers https://example.com --i-have-permission
 moprix tls example.com --port 8443 --i-have-permission
 moprix subdomains example.com --i-have-permission
-moprix all example.com --include-subdomains --i-have-permission -o report.html
+moprix all example.com --include-subdomains --i-have-permission -o report.pdf
 ```
 
 ## Reports
 
-Use `-o` to write a report. Supported extensions are `.html`, `.json` and `.md`. The HTML report is self-contained and can be opened locally in a browser. Use `--json` to print JSON to standard output for scripts.
+Use `-o` to write a report. Supported extensions are `.pdf`, `.html`, `.json` and `.md`. PDF is the recommended deliverable and includes an executive summary, findings, evidence, remediation guidance and limitations. HTML can be opened locally in a browser. Use `--json` to print JSON to standard output for scripts.
 
 ## Important interpretation limits
 
