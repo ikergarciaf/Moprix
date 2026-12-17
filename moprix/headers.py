@@ -39,8 +39,6 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
                 continue
             findings.append({"header": name, "status": "missing", "severity": severity, "detail": why})
             score -= PENALTY[severity]
-        else:
-            passed.append("{} is present.".format(name))
         elif name == "X-Content-Type-Options" and value.strip().lower() != "nosniff":
             findings.append({"header": name, "status": "weak", "severity": severity,
                              "detail": f"Value is '{value}', expected 'nosniff'."})
@@ -66,6 +64,8 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
             findings.append({"header": name, "status": "weak", "severity": severity,
                              "detail": f"Unrecognized or weak X-Frame-Options value: '{value}'."})
             score -= PENALTY[severity] // 2
+        if value is not None and not any(item["header"] == name for item in findings):
+            passed.append("{} is present and passed the implemented check.".format(name))
 
     for name in LEAKY:
         value = lower.get(name.lower())
