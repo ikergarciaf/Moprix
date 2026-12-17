@@ -136,7 +136,7 @@ Las tecnologías detectadas son **indicios, no pruebas concluyentes**. La puntua
 ## Seguridad y alcance
 
 - ReconKit utiliza escaneo TCP connect; no es un escáner SYN.
-- Las sondas HTTP HEAD activas se limitan a puertos web habituales para evitar enviar peticiones HTTP a servicios arbitrarios.
+- Las sondas HTTP HEAD en claro se limitan a puertos HTTP habituales; los puertos TLS se comprueban con clientes HTTPS, nunca con peticiones en claro.
 - La identificación de servicios y tecnologías depende de respuestas observables y puede ser incompleta o engañosa.
 - TLS informa del protocolo negociado; no afirma enumerar todas las versiones que admite el servidor.
 - La enumeración de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
