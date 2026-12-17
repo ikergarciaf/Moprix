@@ -75,7 +75,8 @@ def pick_web_url(host: str,open_ports: list[dict]) -> str | None:
     if not candidates: return None
     port,scheme=candidates[0]
     default=(scheme=="https" and port==443) or (scheme=="http" and port==80)
-    return f"{scheme}://{host}"+("" if default else f":{port}")
+    url_host = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{url_host}"+("" if default else f":{port}")
 
 def run(args: argparse.Namespace,host: str) -> dict:
     cmd,quiet=args.command,args.quiet
@@ -121,9 +122,9 @@ def interactive() -> int:
         print("Use 'reconkit --help' or run 'reconkit example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
-    print("  1) Quick reconnaissance\\n  2) TCP port scan\\n  3) HTTP security headers\\n  4) Subdomain discovery\\n  5) TLS inspection\\n  6) Standard full scan\\n  0) Exit")
+    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  0) Exit")
     try:
-        choice=input("\\nSelect an option: ").strip()
+        choice=input("\nSelect an option: ").strip()
         if choice=="0": return 0
         mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all"}
         if choice not in mapping: ui.warn("Invalid option."); return 2
