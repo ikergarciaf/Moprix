@@ -15,7 +15,7 @@
 
 MopriX es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS y descubrir subdominios de forma opcional.
 
-Está desarrollada en Python y utiliza la biblioteca estándar durante la ejecución. No necesita dependencias externas obligatorias.
+Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca estándar; ReportLab se instala como dependencia para generar los informes PDF.
 
 > [!IMPORTANT]
 > Utiliza MopriX únicamente contra sistemas propios o para los que tengas permiso explícito. Todos los escaneos requieren `--i-have-permission`; el modo interactivo solicita una confirmación expresa. Es responsabilidad del operador definir y respetar el alcance autorizado.
