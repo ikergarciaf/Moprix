@@ -1,7 +1,7 @@
-# MopriX
+# moprix
 
 <p align="center">
-  <img src="docs/logo.svg" alt="MopriX — herramienta de reconocimiento de red autorizado" width="760">
+  <img src="docs/logo.svg" alt="moprix — herramienta de reconocimiento de red autorizado" width="760">
 </p>
 
 <p align="center">
@@ -13,12 +13,12 @@
 
 [English](README.md) · **Español** · [Guía de uso](docs/GUIA_USUARIO.md) · [User guide](docs/USER_GUIDE.md)
 
-MopriX es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS y descubrir subdominios de forma opcional.
+moprix es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS y descubrir subdominios de forma opcional.
 
 Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca estándar; ReportLab se instala como dependencia para generar los informes PDF.
 
 > [!IMPORTANT]
-> Utiliza MopriX únicamente contra sistemas propios o para los que tengas permiso explícito. Todos los escaneos requieren `--i-have-permission`; el modo interactivo solicita una confirmación expresa. Es responsabilidad del operador definir y respetar el alcance autorizado.
+> Utiliza moprix únicamente contra sistemas propios o para los que tengas permiso explícito. Todos los escaneos requieren `--i-have-permission`; el modo interactivo solicita una confirmación expresa. Es responsabilidad del operador definir y respetar el alcance autorizado.
 
 ## Funcionalidades
 
@@ -32,7 +32,7 @@ Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca est
 | Descubrimiento DNS | Enumeración opcional de subdominios mediante wordlist y filtrado comodín básico |
 | Informes | PDF profesional, HTML independiente, JSON y Markdown |
 
-MopriX está orientada al reconocimiento inicial: **no** es un framework de explotación, un escáner de vulnerabilidades ni un sustituto de Nmap.
+moprix está orientada al reconocimiento inicial: **no** es un framework de explotación, un escáner de vulnerabilidades ni un sustituto de Nmap.
 
 ## Instalación
 
@@ -75,11 +75,11 @@ pipx install git+https://github.com/ikergarciaf/moprix.git
 
 ## Formas de uso
 
-MopriX ofrece tres formas de trabajar, según el nivel de control que necesites.
+moprix ofrece tres formas de trabajar, según el nivel de control que necesites.
 
 ### 1. Modo directo — empezar rápidamente
 
-Indica un dominio, dirección IP o URL. MopriX selecciona automáticamente el perfil rápido:
+Indica un dominio, dirección IP o URL. moprix selecciona automáticamente el perfil rápido:
 
 ```bash
 moprix example.com --i-have-permission
@@ -148,13 +148,13 @@ El informe PDF es el formato recomendado para entregar resultados: incluye resum
 
 ## Límites de interpretación y seguridad
 
-- MopriX utiliza escaneo TCP connect; no es un escáner SYN.
+- moprix utiliza escaneo TCP connect; no es un escáner SYN.
 - Las sondas HTTP en claro se limitan a puertos HTTP comunes. Los servicios TLS se inspeccionan con clientes compatibles con TLS.
 - Los banners y las firmas tecnológicas son indicios, no pruebas. Pueden estar ocultos, incompletos o falsificados.
 - Las calificaciones de cabeceras son orientativas; no representan una evaluación completa de seguridad.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
-- MopriX no ejecuta exploits, ataques de credenciales, validación de CVE ni comprobaciones intrusivas de vulnerabilidades.
+- moprix no ejecuta exploits, ataques de credenciales, validación de CVE ni comprobaciones intrusivas de vulnerabilidades.
 
 Consulta las [notas de arquitectura y diseño](docs/ARCHITECTURE.md) · [versión en español](docs/ARQUITECTURA.md) para conocer los módulos, las decisiones de implementación y las limitaciones conocidas.
 
