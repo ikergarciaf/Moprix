@@ -518,3 +518,90 @@ def test_cli_writes_pdf_report(tmp_path):
     out = tmp_path / "audit.pdf"
     write_output(data, str(out))
     assert out.read_bytes().startswith(b"%PDF-")
+
+
+# ---------- web configuration assessment ----------
+
+def test_web_assessment_cookie_attributes_are_checked_without_values():
+    from moprix import web_assessment
+    class Headers:
+        def get_all(self, name, default=None):
+            return ["session=secret; Path=/; SameSite=None"] if name == "Set-Cookie" else default
+    findings = web_assessment._cookie_findings(Headers(), True)
+    assert len(findings) == 1
+    assert "HttpOnly" in findings[0]["detail"]
+    assert "Secure" in findings[0]["detail"]
+    assert "secret" not in str(findings)
+
+
+def test_web_assessment_cors_detects_reflected_origin():
+    from moprix import web_assessment
+    findings, passed = web_assessment._cors_findings({
+        "Access-Control-Allow-Origin": web_assessment.TEST_ORIGIN,
+        "Access-Control-Allow-Credentials": "true",
+    })
+    assert findings[0]["severity"] == "high"
+    assert "arbitrary origin" in findings[0]["title"].lower()
+    assert passed == []
+
+
+def test_web_assessment_methods_flags_trace_only():
+    from moprix import web_assessment
+    findings, passed, notes = web_assessment._method_findings({"Allow": "GET, POST, TRACE"})
+    assert len(findings) == 1 and findings[0]["severity"] == "medium"
+    assert "TRACE" in notes[0]
+    assert passed == []
+
+
+def test_web_assessment_rejects_non_http_targets_and_credentials():
+    from moprix import web_assessment
+    with pytest.raises(ValueError):
+        web_assessment._normalise_url("ftp://example.test")
+    with pytest.raises(ValueError):
+        web_assessment._normalise_url("https://user:pass@example.test")
+
+
+def test_web_assessment_audit_uses_get_and_options_without_following_redirects(monkeypatch):
+    from moprix import web_assessment
+    calls = []
+    class Headers(dict):
+        def get_all(self, name, default=None):
+            return default
+    def fake_request(url, method="GET", headers=None, **kwargs):
+        calls.append((method, headers))
+        return {"status": 200 if method == "GET" else 204, "headers": Headers({"Allow": "GET, HEAD"}), "url": url}
+    monkeypatch.setattr(web_assessment, "_request", fake_request)
+    result = web_assessment.audit("https://example.test")
+    assert [call[0] for call in calls] == ["GET", "OPTIONS"]
+    assert calls[0][1]["Origin"] == web_assessment.TEST_ORIGIN
+    assert result["redirects_followed"] == 0
+    assert result["options_status"] == 204
+
+
+def test_cli_web_command_writes_web_section(monkeypatch, capsys):
+    from moprix import cli
+    monkeypatch.setattr(cli.web_assessment, "audit", lambda *a, **k: {
+        "url": "https://example.test/", "status": 200, "options_status": 204,
+        "findings": [], "passed": [], "observations": [], "cookies_checked": 0,
+        "redirects_followed": 0,
+    })
+    assert cli.main(["web", "https://example.test", "--json", "-q"]) == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["web"]["options_status"] == 204
+
+
+def test_pdf_report_includes_web_assessment_findings():
+    from moprix.pdf_report import _collect
+    data = report.build("example.test", web={
+        "url": "https://example.test/", "status": 200, "options_status": 204,
+        "cookies_checked": 1, "redirects_followed": 0, "passed": [],
+        "observations": [],
+        "findings": [{
+            "severity": "medium", "title": "HTTP TRACE method advertised",
+            "detail": "TRACE is advertised.", "recommendation": "Disable TRACE.",
+            "evidence": "Allow: GET, TRACE",
+        }],
+    })
+    findings, passed, observations = _collect(data)
+    assert findings[0]["title"] == "HTTP TRACE method advertised"
+    assert any(item[0] == "Web configuration checks" for item in observations)
