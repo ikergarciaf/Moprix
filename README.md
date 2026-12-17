@@ -15,7 +15,7 @@
 
 MopriX is a lightweight command-line toolkit for the initial reconnaissance stage of an **authorized** security assessment. It helps map exposed TCP services, inspect web security headers, identify response-based technology clues, review TLS certificates and optionally discover subdomains.
 
-It is built in Python and uses the standard library at runtime. No mandatory third-party runtime dependencies.
+It is built in Python. Network reconnaissance uses the standard library; ReportLab is installed as a runtime dependency to generate PDF deliverables.
 
 > [!IMPORTANT]
 > Use MopriX only against systems you own or have explicit permission to assess. Every scan requires `--i-have-permission`; interactive mode asks for an explicit confirmation. You are responsible for defining and respecting the authorized scope.
