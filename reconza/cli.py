@@ -1,0 +1,167 @@
+"""Command line interface for Reconza."""
+from __future__ import annotations
+import argparse, ipaddress, sys
+from pathlib import Path
+from urllib.parse import urlparse
+from reconza import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
+
+BANNER = r"""
+  ____  _____ ____ ___  _   _ ______
+ |  _ \\| ____/ ___|_ _| \\ | |__  /
+ | |_) |  _| \\___ \\| ||  \\| | / /
+ |  _ <| |___ ___) | || |\\  |/ /_
+ |_| \\_\\_____|____/___|_| \\_|____|
+          RECONZA  v{v}
+   Authorized network reconnaissance
+"""
+WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
+TLS_PORTS=(443,8443)
+COMMANDS={"quick","ports","headers","subdomains","tls","all","completion"}
+
+def normalize_target(raw: str) -> str:
+    host=urlparse(raw.strip() if "://" in raw else "//"+raw.strip()).hostname
+    if not host: raise ValueError(f"Invalid target: {raw!r}")
+    return host
+
+def is_ip(host: str) -> bool:
+    try: ipaddress.ip_address(host); return True
+    except ValueError: return False
+
+def build_parser() -> argparse.ArgumentParser:
+    p=argparse.ArgumentParser(prog="reconza",description="Reconza — authorized network and web reconnaissance.")
+    p.add_argument("--version",action="version",version=f"Reconza {__version__}")
+    sub=p.add_subparsers(dest="command",required=True)
+    def common(sp):
+        sp.add_argument("target",help="Domain, IP or URL")
+        sp.add_argument("-o","--output",help="Write report (.json, .md or .html)")
+        sp.add_argument("--json",action="store_true",help="Print JSON to stdout")
+        sp.add_argument("-q","--quiet",action="store_true",help="Suppress banner and status messages")
+        sp.add_argument("--no-color",action="store_true",help="Disable colored output")
+        sp.add_argument("--i-have-permission",action="store_true",help="Confirm you are authorized to test this target")
+    def port_opts(sp):
+        sp.add_argument("-p","--ports",help="e.g. 22,80,8000-8100 (default: common ports)")
+        sp.add_argument("-t","--timeout",type=float,default=1.0,help="Connect timeout in seconds")
+        sp.add_argument("--no-banner",action="store_true",help="Skip banner grabbing")
+    def threads(sp): sp.add_argument("--threads",type=int,help="Worker threads (default: 100 ports, 50 DNS)")
+    sp=sub.add_parser("quick",help="Quick reconnaissance (default when a target is supplied)")
+    common(sp); port_opts(sp); threads(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
+    sp=sub.add_parser("ports",help="TCP port scan with conservative banner grabbing")
+    common(sp); port_opts(sp); threads(sp)
+    sp=sub.add_parser("headers",help="HTTP security header audit")
+    common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
+    sp=sub.add_parser("subdomains",help="DNS subdomain discovery (wordlist)")
+    common(sp); sp.add_argument("-w","--wordlist",help="Custom wordlist file"); threads(sp)
+    sp=sub.add_parser("tls",help="TLS and certificate inspection")
+    common(sp); sp.add_argument("--port",type=int,default=443)
+    sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
+    common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
+    sp.add_argument("--include-subdomains",action="store_true",help="Also enumerate subdomains")
+    sp.add_argument("-w","--wordlist",help="Custom subdomain wordlist"); threads(sp)
+    sp=sub.add_parser("completion",help="Print a shell completion script")
+    sp.add_argument("shell",choices=sorted(completions.SCRIPTS))
+    return p
+
+def write_output(data: dict,path: str) -> None:
+    ext=Path(path).suffix.lower()
+    renderers={".json":report.to_json,".md":report.to_markdown,".html":report.to_html}
+    if ext not in renderers: raise ValueError("Output file must end in .json, .md or .html")
+    out=Path(path); out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(renderers[ext](data),encoding="utf-8")
+
+def pick_web_url(host: str,open_ports: list[dict]) -> str | None:
+    numbers={p["port"] for p in open_ports}
+    candidates=[(p,s) for p,s in WEB_PORTS if p in numbers]
+    known={p for p,_ in WEB_PORTS}
+    candidates += [(p["port"],"http") for p in open_ports if p.get("service")=="http" and p["port"] not in known]
+    if not candidates: return None
+    port,scheme=candidates[0]
+    default=(scheme=="https" and port==443) or (scheme=="http" and port==80)
+    url_host = f"[{host}]" if ":" in host else host
+    return f"{scheme}://{url_host}"+("" if default else f":{port}")
+
+def run(args: argparse.Namespace,host: str) -> dict:
+    cmd,quiet=args.command,args.quiet
+    sections={}; skipped=[]
+    if cmd in ("ports","quick","all"):
+        port_list=ports.parse_ports(args.ports) if getattr(args,"ports",None) else ports.TOP_PORTS
+        ui.status(f"Scanning {len(port_list)} TCP ports on {host}...",quiet)
+        progress=ui.Progress("ports",enabled=not quiet)
+        sections["ports"]=ports.scan(host,port_list,timeout=args.timeout,threads=getattr(args,"threads",None) or 100,banners=not args.no_banner,progress=progress)
+        progress.close()
+    open_list=sections.get("ports",{}).get("open_ports",[])
+    open_numbers={p["port"] for p in open_list}
+    if cmd=="headers" or cmd in ("quick","all"):
+        url=args.target if cmd=="headers" else pick_web_url(host,open_list)
+        if url:
+            ui.status(f"Auditing HTTP security headers on {url}...",quiet)
+            sections["headers"]=headers.audit(url,verify_tls=not getattr(args,"insecure",False))
+            sections["fingerprint"]=fingerprint.analyze(url,verify_tls=not getattr(args,"insecure",False))
+        elif cmd!="headers": skipped.append("headers: no web port detected")
+    if cmd=="subdomains" or (cmd=="all" and args.include_subdomains):
+        if is_ip(host):
+            if cmd=="subdomains": raise ValueError("Subdomain discovery requires a domain name, not an IP address")
+            skipped.append("subdomains: target is an IP address")
+        else:
+            words=subdomains.load_wordlist(args.wordlist)
+            ui.status(f"Resolving {len(words)} common subdomain names...",quiet)
+            progress=ui.Progress("subdomains",enabled=not quiet)
+            sections["subdomains"]=subdomains.enumerate_subdomains(host,words,threads=getattr(args,"threads",None) or 50,progress=progress)
+            progress.close()
+    elif cmd=="all": skipped.append("subdomains: not requested (use --include-subdomains)")
+    if cmd=="tls":
+        ui.status(f"Inspecting TLS on {host}:{args.port}...",quiet); sections["tls"]=tls.inspect(host,args.port)
+    elif cmd in ("quick","all"):
+        port=next((p for p in TLS_PORTS if p in open_numbers),None)
+        if port:
+            ui.status(f"Inspecting TLS on port {port}...",quiet); sections["tls"]=tls.inspect(host,port)
+        else: skipped.append("tls: no known TLS port detected")
+    if skipped: sections["skipped"]=skipped
+    return sections
+
+def interactive() -> int:
+    if not sys.stdin.isatty() or not sys.stdout.isatty():
+        print("Use 'reconza --help' or run 'reconza example.com' for quick reconnaissance.")
+        return 0
+    print(ui.cyan(BANNER.format(v=__version__)))
+    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  0) Exit")
+    try:
+        choice=input("\nSelect an option: ").strip()
+        if choice=="0": return 0
+        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all"}
+        if choice not in mapping: ui.warn("Invalid option."); return 2
+        target=input("Target (domain, IP or URL): ").strip()
+        if not target: ui.warn("A target is required."); return 2
+        print("Only continue if you own this system or have explicit authorization.")
+        if input("Type YES to confirm authorization: ").strip()!="YES":
+            ui.warn("Authorization not confirmed. No scan was started."); return 2
+        return main([mapping[choice],target,"--i-have-permission"])
+    except (EOFError,KeyboardInterrupt): print(); return 130
+
+def main(argv: list[str] | None=None) -> int:
+    if argv is None: argv=sys.argv[1:]
+    if not argv: return interactive()
+    if argv[0] not in COMMANDS and not argv[0].startswith("-"): argv=["quick",*argv]
+    args=build_parser().parse_args(argv)
+    if args.command=="completion":
+        print(completions.SCRIPTS[args.shell],end=""); return 0
+    ui.setup(False if args.no_color else None)
+    if not args.quiet: print(ui.cyan(BANNER.format(v=__version__)),file=sys.stderr)
+    if not args.i_have_permission:
+        ui.warn("Add --i-have-permission to confirm you are authorized to test this target."); return 2
+    try:
+        host=normalize_target(args.target)
+        if args.output and Path(args.output).suffix.lower() not in (".json",".md",".html"):
+            raise ValueError("Output file must end in .json, .md or .html")
+        if getattr(args,"timeout",1.0)<=0: raise ValueError("Timeout must be greater than zero")
+        sections=run(args,host)
+    except (ValueError,FileNotFoundError) as exc: ui.error(str(exc)); return 2
+    except KeyboardInterrupt: print(file=sys.stderr); ui.warn("Interrupted."); return 130
+    data=report.build(host,**sections)
+    print(report.to_json(data) if args.json else report.to_terminal(data))
+    if args.output:
+        write_output(data,args.output); ui.status(f"Report written to {args.output}",args.quiet)
+    failed=any(isinstance(v,dict) and v.get("error") for v in sections.values())
+    if args.command in ("quick","all"): failed=bool(sections.get("ports",{}).get("error"))
+    return 1 if failed else 0
+
+if __name__=="__main__": raise SystemExit(main())
