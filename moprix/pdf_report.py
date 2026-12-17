@@ -58,6 +58,24 @@ def _collect(data: dict):
         if headers.get("grade") is not None:
             observations.append(("HTTP header score", "{}/100 (grade {}). Indicative score, not a complete security rating.".format(headers.get("score"), headers.get("grade"))))
 
+    web = data.get("web") or {}
+    if web.get("error"):
+        observations.append(("Web configuration checks unavailable", web["error"]))
+    elif web:
+        for item in web.get("findings", []):
+            findings.append({
+                "severity": item.get("severity", "info"),
+                "title": item.get("title", "Web configuration finding"),
+                "detail": item.get("detail", ""),
+                "recommendation": item.get("recommendation", "Review the observed web configuration."),
+                "evidence": item.get("evidence", "URL: {}".format(web.get("url", "unknown"))),
+            })
+        passed.extend(web.get("passed", []))
+        observations.append(("Web configuration checks", "{} cookies inspected; GET status {}; OPTIONS status {}; redirects followed: {}.".format(
+            web.get("cookies_checked", 0), web.get("status", "unknown"),
+            web.get("options_status", "unavailable"), web.get("redirects_followed", 0))))
+        observations.extend(("HTTP methods", item) for item in web.get("observations", []))
+
     tls = data.get("tls") or {}
     if tls:
         if tls.get("error"):
