@@ -5,14 +5,14 @@ BASH = r"""_reconkit() {
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
     if [ "$COMP_CWORD" -eq 1 ]; then
-        COMPREPLY=( $(compgen -W "ports headers subdomains tls all completion --version -h --help" -- "$cur") )
+        COMPREPLY=( $(compgen -W "quick ports headers subdomains tls all completion --version -h --help" -- "$cur") )
         return
     fi
     case "$prev" in
         -o|--output|-w|--wordlist) COMPREPLY=( $(compgen -f -- "$cur") ); return ;;
         completion) COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ); return ;;
     esac
-    COMPREPLY=( $(compgen -W "-p --ports -t --timeout --threads --no-banner --insecure -w --wordlist --port -o --output --json -q --quiet --no-color --i-have-permission -h --help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "-p --ports -t --timeout --threads --no-banner --insecure -w --wordlist --port -o --output --json -q --quiet --no-color --i-have-permission --include-subdomains -h --help" -- "$cur") )
 }
 complete -F _reconkit reconkit
 """
@@ -21,11 +21,11 @@ ZSH = r"""#compdef reconkit
 _reconkit() {
     local -a cmds
     cmds=(
-        'ports:TCP port scan with banner grabbing'
+        'quick:Quick reconnaissance'\n        'ports:TCP port scan with banner grabbing'
         'headers:HTTP security header audit'
         'subdomains:DNS subdomain brute force'
         'tls:TLS and certificate inspection'
-        'all:Run every module'
+        'all:Run standard modules (subdomains opt-in)'
         'completion:Print shell completion script'
     )
     _arguments -C '1:command:->cmd' '*::arg:->args'
