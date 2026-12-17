@@ -6,7 +6,7 @@
 
 *Read in [Spanish](README.es.md).*
 
-ReconKit is a lightweight command-line reconnaissance toolkit for the first stage of an authorized security assessment. It combines TCP port discovery, conservative service banner collection, HTTP security-header checks, passive web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery.
+ReconKit is a lightweight command-line reconnaissance toolkit for the first stage of an authorized security assessment. It combines TCP port discovery, conservative service banner collection, HTTP security-header checks, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery.
 
 It uses the Python standard library at runtime: no mandatory third-party dependencies.
 
