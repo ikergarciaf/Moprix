@@ -145,6 +145,8 @@ Technology fingerprints are **hints, not proof**. Header scores are indicative a
 
 ## Development
 
+See [the architecture notes](docs/ARCHITECTURE.md) for module boundaries, execution flow, safety choices and known limitations.
+
 ```bash
 python -m pip install -e ".[dev]"
 pytest -q
