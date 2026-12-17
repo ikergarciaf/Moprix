@@ -1,4 +1,4 @@
-"""Lightweight, passive web technology fingerprinting from HTTP responses."""
+"""Lightweight response-based web technology fingerprinting from HTTP responses."""
 from __future__ import annotations
 import re
 import ssl
