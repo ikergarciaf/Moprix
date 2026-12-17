@@ -145,6 +145,8 @@ Las tecnologías detectadas son **indicios, no pruebas concluyentes**. La puntua
 
 ## Desarrollo
 
+Consulta [el documento de arquitectura](docs/ARCHITECTURE.md) para conocer los módulos, el flujo de ejecución, las decisiones de seguridad y las limitaciones conocidas.
+
 ```bash
 python -m pip install -e ".[dev]"
 pytest -q
