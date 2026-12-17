@@ -70,4 +70,7 @@ The CLI does not verify authorization or enforce scope. Run moprix only against 
 0 success, 1 scan module failure, 2 usage error, 130 interrupted.
 .SH EXAMPLES
 .nf
+moprix example.com
+moprix ports scanme.nmap.org \\-p 20\\-100,443
+moprix all example.com \\-include-subdomains \\-o report.pdf
 .fi
