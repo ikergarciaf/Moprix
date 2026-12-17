@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0
+
+- Added professional PDF security assessment reports with executive summary, severity counts, evidence, remediation guidance, successful checks, technical observations and scope limitations.
+- Preserved HTML, JSON and Markdown exports and added explicit successful HTTP header check reporting.
+- Added ReportLab as a runtime dependency for PDF generation and updated bilingual documentation and tests.
+
+
 ## 0.5.0
 
 - Rebranded the project as MopriX and renamed the Python package and command to `moprix`.
