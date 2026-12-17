@@ -1,0 +1,76 @@
+.TH RECONZA 1 "2026" "reconza 0.4.0" "User Commands"
+.SH NAME
+reconza \- lightweight reconnaissance toolkit for authorized security testing
+.SH SYNOPSIS
+.B reconza
+.RI [ target ]
+.RI [ options ]
+.br
+.B reconza
+.I command target
+.RI [ options ]
+.SH DESCRIPTION
+Reconza performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
+.PP
+A target supplied without a command runs the quick reconnaissance profile. Running without arguments opens the interactive menu when attached to a terminal.
+.SH COMMANDS
+.TP
+.B quick
+Quick scan profile. Also selected by providing a target without a subcommand.
+.TP
+.B ports
+TCP connect scan with conservative banner grabbing and service identification.
+.TP
+.B headers
+HTTP security header audit and response-based technology fingerprinting.
+.TP
+.B subdomains
+DNS wordlist-based subdomain discovery.
+.TP
+.B tls
+Certificate, expiry, trust and negotiated protocol/cipher inspection.
+.TP
+.B all
+Run standard reconnaissance modules. Subdomain discovery is opt-in with --include-subdomains.
+.TP
+.B completion bash|zsh
+Print a shell completion script.
+.SH OPTIONS
+.TP
+.BR \-p ", " \-\-ports " " \fIPORTS\fR
+Ports to scan, e.g. 22,80,8000-8100.
+.TP
+.BR \-t ", " \-\-timeout " " \fISECONDS\fR
+TCP connect timeout.
+.TP
+.BI \-\-threads " N"
+Worker threads.
+.TP
+.BR \-w ", " \-\-wordlist " " \fIFILE\fR
+Custom subdomain wordlist.
+.TP
+.B \-\-include-subdomains
+Include DNS wordlist discovery in an all scan.
+.TP
+.BR \-o ", " \-\-output " " \fIFILE\fR
+Write report to FILE (.json, .md or .html).
+.TP
+.B \-\-json
+Print report as JSON.
+.TP
+.BR \-q ", " \-\-quiet
+Suppress banner and status messages.
+.TP
+.B \-\-no-color
+Disable colors (also honors NO_COLOR).
+.TP
+.B \-\-i-have-permission
+Required. Confirms authorization to test the target.
+.SH EXIT STATUS
+0 success, 1 scan module failure, 2 usage or authorization error, 130 interrupted.
+.SH EXAMPLES
+.nf
+reconza example.com \-\-i-have-permission
+reconza ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
+reconza all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
+.fi
