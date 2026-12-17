@@ -394,6 +394,19 @@ def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys, monkeypatc
 
 # ---------- cli end-to-end ----------
 
+
+def test_bare_target_uses_quick_profile_and_requires_authorization(capsys):
+    assert main(["127.0.0.1", "-p", "1", "-q"]) == 2
+    assert "authorized" in capsys.readouterr().err.lower()
+
+
+def test_quick_profile_does_not_run_subdomain_enumeration(capsys):
+    rc = main(["quick", "127.0.0.1", "-p", "1", "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert "subdomains" not in data
+    assert any("subdomains" not in item for item in data.get("skipped", [])) or "skipped" in data
+
 def test_cli_requires_permission_flag():
     assert main(["ports", "127.0.0.1", "-q"]) == 2
 
