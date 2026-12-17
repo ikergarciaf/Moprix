@@ -29,7 +29,6 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--json",action="store_true",help="Print JSON to stdout")
         sp.add_argument("-q","--quiet",action="store_true",help="Suppress banner and status messages")
         sp.add_argument("--no-color",action="store_true",help="Disable colored output")
-        sp.add_argument("--i-have-permission",action="store_true",help="Confirm you are authorized to test this target")
     def port_opts(sp):
         sp.add_argument("-p","--ports",help="e.g. 22,80,8000-8100 (default: common ports)")
         sp.add_argument("-t","--timeout",type=float,default=1.0,help="Connect timeout in seconds")
@@ -125,10 +124,7 @@ def interactive() -> int:
         if choice not in mapping: ui.warn("Invalid option."); return 2
         target=input("Target (domain, IP or URL): ").strip()
         if not target: ui.warn("A target is required."); return 2
-        print("Only continue if you own this system or have explicit authorization.")
-        if input("Type YES to confirm authorization: ").strip()!="YES":
-            ui.warn("Authorization not confirmed. No scan was started."); return 2
-        return main([mapping[choice],target,"--i-have-permission"])
+        return main([mapping[choice],target])
     except (EOFError,KeyboardInterrupt): print(); return 130
 
 def main(argv: list[str] | None=None) -> int:
@@ -140,8 +136,6 @@ def main(argv: list[str] | None=None) -> int:
         print(completions.SCRIPTS[args.shell],end=""); return 0
     ui.setup(False if args.no_color else None)
     if not args.quiet: print(ui.cyan(BANNER.format(v=__version__)),file=sys.stderr)
-    if not args.i_have_permission:
-        ui.warn("Add --i-have-permission to confirm you are authorized to test this target."); return 2
     try:
         host=normalize_target(args.target)
         if args.output and Path(args.output).suffix.lower() not in (".json",".md",".html",".pdf"):
