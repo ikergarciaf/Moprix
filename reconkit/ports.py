@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 COMMON_SERVICES = {21:"ftp",22:"ssh",23:"telnet",25:"smtp",53:"dns",80:"http",110:"pop3",111:"rpcbind",135:"msrpc",139:"netbios",143:"imap",443:"https",445:"smb",465:"smtps",587:"submission",993:"imaps",995:"pop3s",1433:"mssql",1521:"oracle",2049:"nfs",3306:"mysql",3389:"rdp",5432:"postgresql",5900:"vnc",6379:"redis",8000:"http-alt",8080:"http-proxy",8443:"https-alt",9200:"elasticsearch",27017:"mongodb"}
 TOP_PORTS = sorted(COMMON_SERVICES)
-HTTP_PROBE_PORTS = frozenset({80,443,3000,5000,5001,7001,8000,8008,8080,8081,8443,8888,9000})
+HTTP_PROBE_PORTS = frozenset({80,3000,5000,5001,7001,8000,8008,8080,8081,8888,9000})
 
 def parse_ports(spec: str) -> list[int]:
     """Parse ports while validating range bounds before expanding them."""
@@ -84,7 +84,7 @@ def scan(host: str, ports: list[int] | None = None, timeout: float = 1.0, thread
         ip = addresses[0][4][0]
     except (socket.gaierror, IndexError) as exc:
         return {"host":host,"ip":None,"error":f"DNS resolution failed: {exc}","open_ports":[]}
-    found=[]; pool=ThreadPoolExecutor(max_workers=max(1,min(threads,len(selected))))
+    found=[]; pool=ThreadPoolExecutor(max_workers=max(1,min(threads,len(selected),500)))
     try:
         futures=[pool.submit(scan_port,ip,p,timeout,banners) for p in selected]
         for done,fut in enumerate(as_completed(futures),1):
