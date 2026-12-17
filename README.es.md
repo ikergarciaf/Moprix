@@ -139,6 +139,7 @@ Las tecnologías detectadas son **indicios, no pruebas concluyentes**. La puntua
 - Las sondas HTTP HEAD en claro se limitan a puertos HTTP habituales; los puertos TLS se comprueban con clientes HTTPS, nunca con peticiones en claro.
 - La identificación de servicios y tecnologías depende de respuestas observables y puede ser incompleta o engañosa.
 - TLS informa del protocolo negociado; no afirma enumerar todas las versiones que admite el servidor.
+- La lectura de campos de certificados que no superan la verificación utiliza actualmente una función privada de CPython; CI cubre las versiones compatibles, pero sigue siendo un posible riesgo de compatibilidad.
 - La enumeración de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
 - Las coincidencias CVE, validación de exploits y pruebas intrusivas de vulnerabilidades quedan fuera del alcance.
 
