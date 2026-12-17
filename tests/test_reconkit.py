@@ -359,7 +359,8 @@ def test_pick_web_url_uses_detected_http_on_odd_port():
     assert pick_web_url("h", _op(22, 9000, http=(9000,))) == "http://h:9000"
 
 
-def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys):
+def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys, monkeypatch):
+    monkeypatch.setattr(ports, "HTTP_PROBE_PORTS", ports.HTTP_PROBE_PORTS | {http_server})
     rc = main(["all", "127.0.0.1", "-p", str(http_server), "--json", "-q", "--i-have-permission"])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
