@@ -50,6 +50,15 @@ def to_markdown(data: dict) -> str:
                       f"- Trusted by default CA store: {'yes' if t.get('trusted') else 'no'}"]
             lines += [f"- {x['severity'].upper()}: {x['issue']}" for x in t["findings"]]
         lines.append("")
+    fp=data.get("fingerprint")
+    if fp:
+        lines += ["## Web technology fingerprinting",""]
+        if fp.get("error"): lines.append(f"Error: {fp['error']}")
+        else:
+            lines.append(f"Page title: {fp.get('title') or 'not detected'}")
+            lines += [f"- {x['name']} — {x['source']}: {x['evidence']}" for x in fp.get("technologies",[])] or ["No technology signatures detected."]
+            lines.append(f"_{fp.get('note','')}_")
+        lines.append("")
     if data.get("skipped"): lines += ["## Skipped",""]+[f"- {x}" for x in data["skipped"]]
     return "\n".join(lines)
 
@@ -83,6 +92,13 @@ def to_html(data: dict) -> str:
             findings="".join(f"<li><b>{esc(x['severity'].upper())}</b> — {esc(x['issue'])}</li>" for x in t.get("findings",[]))
             content=f"<dl>{dl}</dl><h3>Findings</h3><ul>{findings or '<li>No findings based on collected data.</li>'}</ul><p class='muted'>Only the negotiated protocol is reported; supported legacy versions are not exhaustively tested.</p>"
         cards.append("<section><h2>TLS inspection</h2>"+content+"</section>")
+    fp=data.get("fingerprint")
+    if fp:
+        if fp.get("error"): content="<p class='error'>"+esc(fp["error"])+"</p>"
+        else:
+            items="".join("<li><b>"+esc(x["name"])+"</b> — "+esc(x["source"])+": "+esc(x["evidence"])+"</li>" for x in fp.get("technologies",[]))
+            content="<p>Page title: "+esc(str(fp.get("title") or "not detected"))+"</p><ul>"+(items or "<li>No technology signatures detected.</li>")+"</ul><p class='muted'>"+esc(fp.get("note",""))+"</p>"
+        cards.append("<section><h2>Web technology fingerprinting</h2>"+content+"</section>")
     if data.get("skipped"):
         cards.append("<section><h2>Modules not run</h2><ul>"+"".join("<li>"+esc(x)+"</li>" for x in data["skipped"])+"</ul></section>")
     return """<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -127,6 +143,14 @@ def to_terminal(data: dict) -> str:
         else:
             out += [f"  {t.get('protocol')}  {t.get('cipher')}",f"  expires {t.get('not_after')} ({t.get('days_left')} days) · trusted={'yes' if t.get('trusted') else 'no'}"]
             out += [f"  {ui.severity(x['severity'],8)} {x['issue']}" for x in t["findings"]]
+        out.append("")
+    fp=data.get("fingerprint")
+    if fp:
+        out.append(ui.bold(ui.blue("== Web technology fingerprinting ==")))
+        if fp.get("error"): out.append(ui.red(f"  {fp['error']}"))
+        else:
+            out.append(f"  Title: {fp.get('title') or 'not detected'}")
+            out += [f"  {x['name']} ({x['source']}: {x['evidence']})" for x in fp.get("technologies",[])] or ["  No technology signatures detected."]
         out.append("")
     out += [ui.dim(f"  skipped: {x}") for x in data.get("skipped",[])]
     return "\n".join(out)
