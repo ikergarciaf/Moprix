@@ -1,6 +1,6 @@
-"""Shell completion scripts. Usage: eval "$(reconza completion bash)"."""
+"""Shell completion scripts. Usage: eval "$(moprix completion bash)"."""
 
-BASH = r"""_reconza() {
+BASH = r"""_moprix() {
     local cur prev
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
@@ -14,11 +14,11 @@ BASH = r"""_reconza() {
     esac
     COMPREPLY=( $(compgen -W "-p --ports -t --timeout --threads --no-banner --insecure -w --wordlist --port -o --output --json -q --quiet --no-color --i-have-permission --include-subdomains -h --help" -- "$cur") )
 }
-complete -F _reconza reconza
+complete -F _moprix moprix
 """
 
-ZSH = r"""#compdef reconza
-_reconza() {
+ZSH = r"""#compdef moprix
+_moprix() {
     local -a cmds
     cmds=(
         'quick:Quick reconnaissance'
@@ -45,7 +45,7 @@ _reconza() {
             ;;
     esac
 }
-_reconza "$@"
+_moprix "$@"
 """
 
 SCRIPTS = {"bash": BASH, "zsh": ZSH}

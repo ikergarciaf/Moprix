@@ -1,12 +1,12 @@
-# Contributing to Reconza
+# Contributing to MopriX
 
-Thanks for taking an interest in Reconza.
+Thanks for taking an interest in MopriX.
 
 ## Development setup
 
 ```bash
-git clone https://github.com/ikergarciaf/reconza.git
-cd reconza
+git clone https://github.com/ikergarciaf/moprix.git
+cd moprix
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip

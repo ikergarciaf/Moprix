@@ -1,16 +1,16 @@
-.TH RECONZA 1 "2026" "reconza 0.4.0" "User Commands"
+.TH MOPRIX 1 "2026" "moprix 0.4.0" "User Commands"
 .SH NAME
-reconza \- lightweight reconnaissance toolkit for authorized security testing
+moprix \- lightweight reconnaissance toolkit for authorized security testing
 .SH SYNOPSIS
-.B reconza
+.B moprix
 .RI [ target ]
 .RI [ options ]
 .br
-.B reconza
+.B moprix
 .I command target
 .RI [ options ]
 .SH DESCRIPTION
-Reconza performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
+MopriX performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
 .PP
 A target supplied without a command runs the quick reconnaissance profile. Running without arguments opens the interactive menu when attached to a terminal.
 .SH COMMANDS
@@ -70,7 +70,7 @@ Required. Confirms authorization to test the target.
 0 success, 1 scan module failure, 2 usage or authorization error, 130 interrupted.
 .SH EXAMPLES
 .nf
-reconza example.com \-\-i-have-permission
-reconza ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
-reconza all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
+moprix example.com \-\-i-have-permission
+moprix ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
+moprix all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
 .fi

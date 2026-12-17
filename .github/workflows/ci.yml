@@ -35,8 +35,8 @@ jobs:
           python -m build
           python -m pip install dist/*.whl
           cd /tmp
-          reconza --version
-          reconza completion bash > /dev/null
+          moprix --version
+          moprix completion bash > /dev/null
 
   windows-smoke:
     runs-on: windows-latest
@@ -50,4 +50,4 @@ jobs:
       - name: Run test suite
         run: python -m pytest -q
       - name: Smoke-test installed CLI
-        run: reconza --version
+        run: moprix --version

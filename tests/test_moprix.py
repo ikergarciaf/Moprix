@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from reconza import completions, headers, ports, report, subdomains, tls, ui
-from reconza.cli import is_ip, main, normalize_target, pick_web_url
+from moprix import completions, headers, ports, report, subdomains, tls, ui
+from moprix.cli import is_ip, main, normalize_target, pick_web_url
 
 
 # ---------- fixtures ----------
@@ -350,8 +350,8 @@ def test_fingerprint_detects_common_signatures(monkeypatch):
         def __exit__(self, *args): pass
         def geturl(self): return "https://example.test/"
         def read(self, size): return b"<html><head><title>Demo</title></head><body>/wp-content/themes/x</body></html>"
-    monkeypatch.setattr("reconza.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
-    from reconza import fingerprint
+    monkeypatch.setattr("moprix.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
+    from moprix import fingerprint
     result = fingerprint.analyze("https://example.test")
     names = {x["name"] for x in result["technologies"]}
     assert result["title"] == "Demo"
@@ -359,10 +359,10 @@ def test_fingerprint_detects_common_signatures(monkeypatch):
 
 
 def test_fingerprint_html_is_bounded():
-    from reconza.fingerprint import _TitleParser
+    from moprix.fingerprint import _TitleParser
     parser = _TitleParser()
-    parser.feed("<title>Reconza</title>")
-    assert "".join(parser.parts) == "Reconza"
+    parser.feed("<title>MopriX</title>")
+    assert "".join(parser.parts) == "MopriX"
 
 # ---------- cli helpers ----------
 

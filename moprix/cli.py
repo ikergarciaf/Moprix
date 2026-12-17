@@ -1,19 +1,11 @@
-"""Command line interface for Reconza."""
+"""Command line interface for MopriX."""
 from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from reconza import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
+from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
 
-BANNER = r"""
-  ____  _____ ____ ___  _   _ ______
- |  _ \| ____/ ___|_ _| \ | |__  /
- | |_) |  _| \___ \| ||  \| | / /
- |  _ <| |___ ___) | || |\  |/ /_
- |_| \_\_____|____/___|_| \_|____|
-          RECONZA  v{v}
-   Authorized network reconnaissance
-"""
+BANNER = """\n+------------------------------------------+\n|                  MOPRIX                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
 COMMANDS={"quick","ports","headers","subdomains","tls","all","completion"}
@@ -28,8 +20,8 @@ def is_ip(host: str) -> bool:
     except ValueError: return False
 
 def build_parser() -> argparse.ArgumentParser:
-    p=argparse.ArgumentParser(prog="reconza",description="Reconza — authorized network and web reconnaissance.")
-    p.add_argument("--version",action="version",version=f"Reconza {__version__}")
+    p=argparse.ArgumentParser(prog="moprix",description="MopriX — authorized network and web reconnaissance.")
+    p.add_argument("--version",action="version",version=f"MopriX {__version__}")
     sub=p.add_subparsers(dest="command",required=True)
     def common(sp):
         sp.add_argument("target",help="Domain, IP or URL")
@@ -120,7 +112,7 @@ def run(args: argparse.Namespace,host: str) -> dict:
 
 def interactive() -> int:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        print("Use 'reconza --help' or run 'reconza example.com' for quick reconnaissance.")
+        print("Use 'moprix --help' or run 'moprix example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
     print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  0) Exit")

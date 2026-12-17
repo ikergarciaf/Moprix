@@ -1,6 +1,6 @@
 # Política de seguridad
 
-Reconza es una herramienta de reconocimiento para pruebas de seguridad autorizadas. Utilízala únicamente en sistemas propios o para los que tengas autorización expresa.
+MopriX es una herramienta de reconocimiento para pruebas de seguridad autorizadas. Utilízala únicamente en sistemas propios o para los que tengas autorización expresa.
 
 ## Notificación de vulnerabilidades
 
