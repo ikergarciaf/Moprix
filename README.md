@@ -67,9 +67,23 @@ python -m pip install -e .
 moprix --help
 ```
 
-### Install with pipx
+### Kali Linux / Debian with pipx
 
 ```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv pipx
+pipx ensurepath
+pipx install git+https://github.com/ikergarciaf/moprix.git
+```
+
+If the `moprix` command is not found immediately after `pipx ensurepath`, close and reopen the terminal, then run `moprix --help`.
+
+### Other Linux / macOS distributions with pipx
+
+Install Python 3, Git and pipx using your distribution's package manager, then run:
+
+```bash
+pipx ensurepath
 pipx install git+https://github.com/ikergarciaf/moprix.git
 ```
 
@@ -97,7 +111,7 @@ Run the command without arguments in a terminal:
 moprix
 ```
 
-Select quick reconnaissance, port scanning, HTTP headers, subdomain discovery, TLS inspection or a standard full scan. Before starting, the menu asks you to type `YES` to confirm authorization.
+Select quick reconnaissance, port scanning, HTTP headers, subdomain discovery, TLS inspection or a standard full scan. The menu does not ask for an authorization confirmation; you must obtain permission and define the scope before running any scan.
 
 ### 3. Advanced commands
 
