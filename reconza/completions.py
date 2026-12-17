@@ -21,34 +21,28 @@ ZSH = r"""#compdef reconza
 _reconza() {
     local -a cmds
     cmds=(
-        'quick:Quick reconnaissance'\n        'ports:TCP port scan with banner grabbing'
+        'quick:Quick reconnaissance'
+        'ports:TCP port scan with banner grabbing'
         'headers:HTTP security header audit'
-        'subdomains:DNS subdomain brute force'
+        'subdomains:DNS subdomain discovery'
         'tls:TLS and certificate inspection'
         'all:Run standard modules (subdomains opt-in)'
         'completion:Print shell completion script'
     )
     _arguments -C '1:command:->cmd' '*::arg:->args'
     case $state in
-        cmd) _describe 'command' cmds ;;
+        cmd)
+            _describe 'command' cmds
+            ;;
         args)
-            case $words[1] in
-                completion) _values 'shell' bash zsh ;;
-                *) _arguments \
-                    '(-p --ports)'{-p,--ports}'[ports, e.g. 22,80,8000-8100]:ports:' \
-                    '(-t --timeout)'{-t,--timeout}'[connect timeout in seconds]:seconds:' \
-                    '--threads[worker threads]:threads:' \
-                    '--no-banner[skip banner grabbing]' \
-                    '--insecure[skip TLS verification (headers)]' \
-                    '(-w --wordlist)'{-w,--wordlist}'[wordlist file]:file:_files' \
-                    '--port[TLS port]:port:' \
-                    '(-o --output)'{-o,--output}'[write report (.json/.md/.html)]:file:_files' \
-                    '--json[print JSON to stdout]' \
-                    '(-q --quiet)'{-q,--quiet}'[suppress status messages]' \
-                    '--no-color[disable colors]' \
-                    '--i-have-permission[confirm you are authorized]' \
-                    '*:target:' ;;
-            esac ;;
+            _arguments \
+                '--i-have-permission[confirm authorization]' \
+                '--include-subdomains[include DNS subdomain discovery]' \
+                '--json[print JSON to stdout]' \
+                '--no-color[disable colors]' \
+                '--no-banner[skip banner collection]' \
+                '*:target:'
+            ;;
     esac
 }
 _reconza "$@"
