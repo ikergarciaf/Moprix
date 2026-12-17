@@ -1,11 +1,11 @@
-"""Command line interface for MopriX."""
+"""Command line interface for moprix."""
 from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
 from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
 
-BANNER = """\n+------------------------------------------+\n|                  MOPRIX                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
+BANNER = """\n+------------------------------------------+\n|                  moprix                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
 COMMANDS={"quick","ports","headers","subdomains","tls","all","completion"}
@@ -20,8 +20,8 @@ def is_ip(host: str) -> bool:
     except ValueError: return False
 
 def build_parser() -> argparse.ArgumentParser:
-    p=argparse.ArgumentParser(prog="moprix",description="MopriX — authorized network and web reconnaissance.")
-    p.add_argument("--version",action="version",version=f"MopriX {__version__}")
+    p=argparse.ArgumentParser(prog="moprix",description="moprix — authorized network and web reconnaissance.")
+    p.add_argument("--version",action="version",version=f"moprix {__version__}")
     sub=p.add_subparsers(dest="command",required=True)
     def common(sp):
         sp.add_argument("target",help="Domain, IP or URL")
