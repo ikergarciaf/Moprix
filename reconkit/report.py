@@ -24,7 +24,7 @@ def to_markdown(data: dict) -> str:
         if p.get("error"): lines.append(f"Error: {p['error']}")
         elif p.get("open_ports"):
             lines += ["| Port | Service | Info |","|---|---|---|"]
-            lines += [f"| {x['port']} | {x['service']} | {_port_info(x).replace('|','/')} |" for x in p["open_ports"]]
+            lines += [f"| {x['port']} | {x['service']} | `{_port_info(x).replace('|','/')}` |" for x in p["open_ports"]]
         else: lines.append(f"No open ports found ({p.get('scanned',0)} scanned).")
         lines.append("")
     h=data.get("headers")
