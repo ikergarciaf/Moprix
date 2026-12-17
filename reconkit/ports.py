@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 
 COMMON_SERVICES = {21:"ftp",22:"ssh",23:"telnet",25:"smtp",53:"dns",80:"http",110:"pop3",111:"rpcbind",135:"msrpc",139:"netbios",143:"imap",443:"https",445:"smb",465:"smtps",587:"submission",993:"imaps",995:"pop3s",1433:"mssql",1521:"oracle",2049:"nfs",3306:"mysql",3389:"rdp",5432:"postgresql",5900:"vnc",6379:"redis",8000:"http-alt",8080:"http-proxy",8443:"https-alt",9200:"elasticsearch",27017:"mongodb"}
 TOP_PORTS = sorted(COMMON_SERVICES)
-HTTP_PROBE_PORTS = frozenset({80,3000,5000,5001,7001,8000,8008,8080,8081,8888,9000})
+HTTP_PROBE_PORTS = frozenset({80,3000,5000,8000,8008,8080,8081,8888})
 
 def parse_ports(spec: str) -> list[int]:
     """Parse ports while validating range bounds before expanding them."""
