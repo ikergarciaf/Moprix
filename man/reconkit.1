@@ -1,0 +1,66 @@
+.TH RECONKIT 1 "2026" "reconkit 0.2.0" "User Commands"
+.SH NAME
+reconkit \- modular reconnaissance toolkit for authorized security testing
+.SH SYNOPSIS
+.B reconkit
+.I command
+.I target
+.RI [ options ]
+.B \-\-i\-have\-permission
+.SH DESCRIPTION
+ReconKit scans ports, audits HTTP security headers, enumerates subdomains and inspects TLS
+certificates. Use it only against systems you own or are explicitly authorized to test.
+.SH COMMANDS
+.TP
+.B ports
+TCP connect scan with banner grabbing and service/version identification.
+.TP
+.B headers
+HTTP security header audit with an A\-F grade.
+.TP
+.B subdomains
+DNS wordlist brute force with wildcard DNS detection.
+.TP
+.B tls
+Certificate, expiry, protocol and cipher inspection.
+.TP
+.B all
+Run every module; web and TLS checks run only if a matching port is open.
+.TP
+.B completion bash|zsh
+Print a shell completion script.
+.SH OPTIONS
+.TP
+.BR \-p ", " \-\-ports " " \fIPORTS\fR
+Ports to scan, e.g. 22,80,8000\-8100.
+.TP
+.BR \-t ", " \-\-timeout " " \fISECONDS\fR
+Connect timeout.
+.TP
+.BI \-\-threads " N"
+Worker threads.
+.TP
+.BR \-w ", " \-\-wordlist " " \fIFILE\fR
+Custom subdomain wordlist.
+.TP
+.BR \-o ", " \-\-output " " \fIFILE\fR
+Write report to FILE (.json, .md or .html).
+.TP
+.B \-\-json
+Print the report as JSON on stdout.
+.TP
+.BR \-q ", " \-\-quiet
+Suppress banner and status messages.
+.TP
+.B \-\-no\-color
+Disable colors (also honours NO_COLOR).
+.TP
+.B \-\-i\-have\-permission
+Required. Confirms you are authorized to test the target.
+.SH EXIT STATUS
+0 success, 1 a single module failed, 2 usage error, 130 interrupted.
+.SH EXAMPLES
+.nf
+reconkit ports scanme.nmap.org \-p 20\-100,443 \-\-i\-have\-permission
+reconkit all example.com \-\-i\-have\-permission \-o report.html
+.fi

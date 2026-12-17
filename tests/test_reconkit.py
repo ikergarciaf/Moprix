@@ -1,0 +1,396 @@
+import http.server
+import json
+import shutil
+import socket
+import ssl
+import subprocess
+import threading
+from pathlib import Path
+
+import pytest
+
+from reconkit import completions, headers, ports, report, subdomains, tls, ui
+from reconkit.cli import is_ip, main, normalize_target, pick_web_url
+
+
+# ---------- fixtures ----------
+
+@pytest.fixture
+def tcp_server():
+    """A TCP server that speaks first (like SSH), on a random free port."""
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+    port = srv.getsockname()[1]
+
+    def serve():
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except OSError:
+                return
+            conn.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
+            conn.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    yield port
+    srv.close()
+
+
+@pytest.fixture
+def http_server():
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def version_string(self):
+            return "TestSrv/1.0"
+
+        def do_GET(self):
+            self.send_response(200)
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(b"ok")
+
+        do_HEAD = do_GET
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    yield srv.server_address[1]
+    srv.shutdown()
+
+
+@pytest.fixture
+def tls_server(tmp_path):
+    """A real TLS server with a freshly generated self-signed certificate."""
+    if not shutil.which("openssl"):
+        pytest.skip("openssl not available")
+    key, crt = tmp_path / "k.pem", tmp_path / "c.pem"
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-keyout", str(key),
+                    "-out", str(crt), "-days", "30", "-subj", "/CN=localhost/O=TestOrg"],
+                   check=True, capture_output=True)
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    ctx.load_cert_chain(str(crt), str(key))
+    srv = socket.socket()
+    srv.bind(("127.0.0.1", 0))
+    srv.listen(5)
+
+    def serve():
+        while True:
+            try:
+                conn, _ = srv.accept()
+            except OSError:
+                return
+            try:
+                ctx.wrap_socket(conn, server_side=True).close()
+            except (ssl.SSLError, OSError):
+                conn.close()
+
+    threading.Thread(target=serve, daemon=True).start()
+    yield srv.getsockname()[1]
+    srv.close()
+
+
+# ---------- ports ----------
+
+def test_parse_ports():
+    assert ports.parse_ports("22,80,8000-8002") == [22, 80, 8000, 8001, 8002]
+    assert ports.parse_ports("80,80") == [80]
+
+
+@pytest.mark.parametrize("bad", ["0", "70000", "10-5", ""])
+def test_parse_ports_invalid(bad):
+    with pytest.raises(ValueError):
+        ports.parse_ports(bad)
+
+
+def test_scan_banner_and_version(tcp_server):
+    result = ports.scan("127.0.0.1", [tcp_server], timeout=1)
+    p = result["open_ports"][0]
+    assert p["port"] == tcp_server
+    assert p["service"] == "ssh"          # refined from "unknown" using the banner
+    assert p["version"] == "OpenSSH_9.6"
+
+
+def test_scan_http_probe_on_unknown_port(http_server):
+    """The server stays silent until it gets a request: the HEAD probe must elicit a banner."""
+    p = ports.scan("127.0.0.1", [http_server], timeout=1)["open_ports"][0]
+    assert p["service"] == "http"
+    assert p["version"].startswith("TestSrv")
+
+
+def test_scan_closed_port():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    free = s.getsockname()[1]
+    s.close()
+    assert ports.scan("127.0.0.1", [free], timeout=0.5)["open_ports"] == []
+
+
+def test_scan_dns_failure():
+    assert "error" in ports.scan("nonexistent.invalid", [80])
+
+
+def test_scan_progress_callback(tcp_server):
+    calls = []
+    ports.scan("127.0.0.1", [tcp_server, 1], timeout=0.3, progress=lambda d, t: calls.append((d, t)))
+    assert calls[-1] == (2, 2)
+
+
+@pytest.mark.parametrize("banner,expected", [
+    ("SSH-2.0-OpenSSH_8.9p1 Ubuntu", ("ssh", "OpenSSH_8.9p1")),
+    ("HTTP/1.1 200 OK\nServer: nginx/1.24", ("http", "nginx/1.24")),
+    ("220 mail.example.com ESMTP Postfix", ("smtp", "mail.example.com ESMTP Postfix")),
+    ("220 (vsFTPd 3.0.5)", ("ftp", "(vsFTPd 3.0.5)")),
+    ("", (None, "")),
+    ("random", (None, "")),
+])
+def test_identify(banner, expected):
+    assert ports.identify(banner) == expected
+
+
+def test_binary_banner_discarded():
+    assert ports._clean(bytes(range(0, 30))) == ""
+
+
+# ---------- headers ----------
+
+def test_analyze_headers_all_missing():
+    r = headers.analyze_headers({})
+    assert r["grade"] in ("D", "F")
+    assert {f["header"] for f in r["findings"]} >= {"Strict-Transport-Security", "Content-Security-Policy"}
+
+
+def test_analyze_headers_good():
+    good = {
+        "Strict-Transport-Security": "max-age=31536000",
+        "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "no-referrer",
+        "Permissions-Policy": "geolocation=()",
+    }
+    r = headers.analyze_headers(good)
+    assert r["grade"] == "A" and r["score"] == 100
+
+
+def test_analyze_headers_leaks_and_http_skips_hsts():
+    r = headers.analyze_headers({"Server": "Apache/2.4.1"}, is_https=False)
+    assert any(f["status"] == "info-leak" for f in r["findings"])
+    assert all(f["header"] != "Strict-Transport-Security" for f in r["findings"])
+
+
+def test_audit_live_local_server(http_server):
+    r = headers.audit(f"http://127.0.0.1:{http_server}")
+    assert r["status"] == 200
+    assert any(f["header"] == "Content-Security-Policy" for f in r["findings"])
+
+
+def test_audit_unreachable():
+    assert "error" in headers.audit("http://127.0.0.1:1", timeout=1)
+
+
+# ---------- subdomains ----------
+
+def test_enumerate_basic(monkeypatch):
+    table = {"a.example.test": ["1.1.1.1"], "b.example.test": ["9.9.9.9"]}
+    monkeypatch.setattr(subdomains, "resolve", lambda n: table.get(n, []))
+    r = subdomains.enumerate_subdomains("example.test", ["a", "b", "c"])
+    assert [s["subdomain"] for s in r["found"]] == ["a.example.test", "b.example.test"]
+    assert r["wildcard_dns"] is False
+
+
+def test_enumerate_wildcard_dns(monkeypatch):
+    monkeypatch.setattr(subdomains, "resolve", lambda n: ["6.6.6.6"] if "real" in n else ["5.5.5.5"])
+    r = subdomains.enumerate_subdomains("example.test", ["real", "fake"])
+    assert r["wildcard_dns"] is True
+    assert [s["subdomain"] for s in r["found"]] == ["real.example.test"]
+
+
+def test_wordlist_bundled_inside_package():
+    assert subdomains.DEFAULT_WORDLIST.is_file()
+    assert "www" in subdomains.load_wordlist()
+    assert subdomains.DEFAULT_WORDLIST.parent == Path(subdomains.__file__).parent / "data"
+
+
+def test_custom_wordlist_missing_is_error(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        subdomains.load_wordlist(tmp_path / "nope.txt")
+
+
+def test_custom_wordlist_dedup_and_comments(tmp_path):
+    f = tmp_path / "w.txt"
+    f.write_text("# c\nwww\nwww\n\napi\n")
+    assert subdomains.load_wordlist(f) == ["www", "api"]
+
+
+# ---------- tls ----------
+
+def test_tls_evaluate():
+    f = tls.evaluate({"days_left": -3, "protocol": "TLSv1", "self_signed": True, "cipher": "RC4-SHA"})
+    issues = " ".join(x["issue"] for x in f)
+    assert "expired" in issues and "Weak protocol" in issues
+    assert "self-signed" in issues and "Weak cipher" in issues
+
+
+def test_tls_evaluate_untrusted_not_self_signed():
+    f = tls.evaluate({"trusted": False, "trust_error": "hostname mismatch", "protocol": "TLSv1.3"})
+    assert any("not trusted" in x["issue"] for x in f)
+
+
+def test_tls_evaluate_clean():
+    assert tls.evaluate({"days_left": 200, "protocol": "TLSv1.3", "trusted": True,
+                         "cipher": "TLS_AES_256_GCM_SHA384"}) == []
+
+
+def test_tls_unreachable():
+    assert "error" in tls.inspect("127.0.0.1", 1, timeout=1)
+
+
+def test_tls_inspect_real_self_signed_server(tls_server):
+    info = tls.inspect("127.0.0.1", tls_server)
+    assert "error" not in info
+    assert info["protocol"].startswith("TLSv1")
+    assert info["subject"] == "localhost" and info["issuer"] == "TestOrg"
+    assert info["self_signed"] is True and info["trusted"] is False
+    assert 28 <= info["days_left"] <= 30
+    assert any("self-signed" in f["issue"] for f in info["findings"])
+
+
+# ---------- ui / report ----------
+
+def test_ui_color_toggle():
+    ui.setup(True)
+    assert "\033[" in ui.red("x")
+    ui.setup(False)
+    assert ui.red("x") == "x"
+
+
+def test_report_formats():
+    ui.setup(False)
+    data = report.build("t", ports={"open_ports": [{"port": 22, "service": "ssh", "version": "OpenSSH_9", "banner": "SSH"}]},
+                        skipped=["tls: no TLS port open"])
+    assert json.loads(report.to_json(data))["target"] == "t"
+    assert "| 22 | ssh | `OpenSSH_9` |" in report.to_markdown(data)
+    assert "<html" in report.to_html(data)
+    term = report.to_terminal(data)
+    assert "OpenSSH_9" in term and "skipped: tls" in term
+
+
+def test_html_report_escapes_content():
+    data = report.build("<script>alert(1)</script>")
+    assert "<script>alert" not in report.to_html(data)
+
+
+# ---------- cli helpers ----------
+
+@pytest.mark.parametrize("raw,host", [
+    ("example.com", "example.com"),
+    ("https://Example.com/path?q=1", "example.com"),
+    ("example.com:8080", "example.com"),
+    ("http://user@10.0.0.1:8000/", "10.0.0.1"),
+    ("[::1]:80", "::1"),
+])
+def test_normalize_target(raw, host):
+    assert normalize_target(raw) == host
+
+
+def test_normalize_target_invalid():
+    with pytest.raises(ValueError):
+        normalize_target("   ")
+
+
+def test_is_ip():
+    assert is_ip("10.0.0.1") and is_ip("::1") and not is_ip("example.com")
+
+
+def _op(*nums, http=()):
+    return [{"port": n, "service": "http" if n in http else "x"} for n in nums]
+
+
+def test_pick_web_url():
+    assert pick_web_url("h", _op(80, 443)) == "https://h"
+    assert pick_web_url("h", _op(80)) == "http://h"
+    assert pick_web_url("h", _op(8080)) == "http://h:8080"
+    assert pick_web_url("h", _op(22)) is None
+
+
+def test_pick_web_url_uses_detected_http_on_odd_port():
+    assert pick_web_url("h", _op(22, 9000, http=(9000,))) == "http://h:9000"
+
+
+def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys):
+    rc = main(["all", "127.0.0.1", "-p", str(http_server), "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["headers"]["url"].endswith(f":{http_server}/") or str(http_server) in data["headers"]["url"]
+
+
+# ---------- cli end-to-end ----------
+
+def test_cli_requires_permission_flag():
+    assert main(["ports", "127.0.0.1", "-q"]) == 2
+
+
+def test_cli_rejects_bad_output_extension():
+    assert main(["ports", "127.0.0.1", "--i-have-permission", "-q", "-o", "x.txt"]) == 2
+
+
+def test_cli_ports_json_stdout(tcp_server, capsys):
+    rc = main(["ports", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert data["ports"]["open_ports"][0]["version"] == "OpenSSH_9.6"
+
+
+def test_cli_writes_report_in_new_dir(tcp_server, tmp_path):
+    out = tmp_path / "sub" / "r.json"
+    rc = main(["ports", "127.0.0.1", "-p", str(tcp_server), "-q", "--no-color",
+               "--i-have-permission", "-o", str(out)])
+    assert rc == 0
+    assert json.loads(out.read_text())["ports"]["open_ports"][0]["port"] == tcp_server
+
+
+def test_cli_accepts_url_target(tcp_server):
+    assert main(["ports", f"http://127.0.0.1:{tcp_server}/x", "-p", str(tcp_server), "-q",
+                 "--i-have-permission"]) == 0
+
+
+def test_cli_subdomains_rejects_ip():
+    assert main(["subdomains", "127.0.0.1", "-q", "--i-have-permission"]) == 2
+
+
+def test_cli_missing_wordlist():
+    assert main(["subdomains", "example.test", "-w", "/no/such/file", "-q", "--i-have-permission"]) == 2
+
+
+def test_cli_dns_failure_exit_code():
+    assert main(["ports", "nonexistent.invalid", "-p", "80", "-q", "--i-have-permission"]) == 1
+
+
+def test_cli_all_on_ip_skips_modules(tcp_server, capsys):
+    rc = main(["all", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    skipped = " ".join(data["skipped"])
+    assert "subdomains" in skipped and "tls" in skipped and "headers" in skipped
+
+
+def test_cli_tls_command(tls_server, capsys):
+    rc = main(["tls", "127.0.0.1", "--port", str(tls_server), "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    assert json.loads(capsys.readouterr().out)["tls"]["self_signed"] is True
+
+
+def test_cli_completion(capsys):
+    for shell in ("bash", "zsh"):
+        assert main(["completion", shell]) == 0
+        assert capsys.readouterr().out == completions.SCRIPTS[shell]
+
+
+def test_severity_padding_is_unaffected_by_color():
+    ui.setup(True)
+    colored = ui.severity("low", 8)
+    ui.setup(False)
+    plain = ui.severity("low", 8)
+    assert plain == "LOW     "
+    assert colored.replace("\033[36m", "").replace("\033[0m", "") == plain

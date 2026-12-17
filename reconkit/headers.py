@@ -1,0 +1,77 @@
+"""HTTP security header audit."""
+
+from __future__ import annotations
+
+import ssl
+import urllib.error
+import urllib.request
+
+# header -> (severity, why it matters)
+CHECKS = {
+    "Strict-Transport-Security": ("high", "Forces HTTPS and mitigates SSL-stripping attacks."),
+    "Content-Security-Policy": ("high", "Mitigates XSS and data injection."),
+    "X-Frame-Options": ("medium", "Prevents clickjacking (or use CSP frame-ancestors)."),
+    "X-Content-Type-Options": ("medium", "Stops MIME sniffing (should be 'nosniff')."),
+    "Referrer-Policy": ("low", "Limits referrer information leaked to other sites."),
+    "Permissions-Policy": ("low", "Restricts access to browser features (camera, geolocation...)."),
+}
+
+# Headers that leak technology details.
+LEAKY = ("Server", "X-Powered-By", "X-AspNet-Version")
+
+PENALTY = {"high": 25, "medium": 15, "low": 5}
+
+
+def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
+    """Pure function: score a header dict. Easy to unit test."""
+    lower = {k.lower(): v for k, v in headers.items()}
+    findings = []
+    score = 100
+
+    for name, (severity, why) in CHECKS.items():
+        if name == "Strict-Transport-Security" and not is_https:
+            continue
+        value = lower.get(name.lower())
+        if value is None:
+            # frame-ancestors in CSP replaces X-Frame-Options
+            if name == "X-Frame-Options" and "frame-ancestors" in lower.get("content-security-policy", ""):
+                continue
+            findings.append({"header": name, "status": "missing", "severity": severity, "detail": why})
+            score -= PENALTY[severity]
+        elif name == "X-Content-Type-Options" and value.strip().lower() != "nosniff":
+            findings.append({"header": name, "status": "weak", "severity": severity,
+                             "detail": f"Value is '{value}', expected 'nosniff'."})
+            score -= PENALTY[severity] // 2
+
+    for name in LEAKY:
+        value = lower.get(name.lower())
+        if value:
+            findings.append({"header": name, "status": "info-leak", "severity": "low",
+                             "detail": f"Reveals technology: '{value}'."})
+            score -= 3
+
+    score = max(score, 0)
+    grade = "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 55 else "D" if score >= 35 else "F"
+    return {"score": score, "grade": grade, "findings": findings}
+
+
+def audit(url: str, timeout: float = 5.0, verify_tls: bool = True) -> dict:
+    """Fetch `url` and audit its response headers."""
+    if "://" not in url:
+        url = "https://" + url
+    ctx = ssl.create_default_context()
+    if not verify_tls:
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+    req = urllib.request.Request(url, method="GET", headers={"User-Agent": "ReconKit/0.1"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+            headers, status, final = dict(resp.headers), resp.status, resp.geturl()
+    except urllib.error.HTTPError as exc:  # 4xx/5xx still carry headers
+        headers, status, final = dict(exc.headers), exc.code, url
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        return {"url": url, "error": str(exc)}
+
+    result = analyze_headers(headers, is_https=final.startswith("https://"))
+    result.update({"url": final, "status": status})
+    return result
