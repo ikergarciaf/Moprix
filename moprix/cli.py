@@ -3,12 +3,12 @@ from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
+from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
 
 BANNER = """\n+------------------------------------------+\n|                  moprix                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
-COMMANDS={"quick","ports","headers","subdomains","tls","all","completion"}
+COMMANDS={"quick","ports","headers","subdomains","tls","web","all","completion"}
 
 def normalize_target(raw: str) -> str:
     host=urlparse(raw.strip() if "://" in raw else "//"+raw.strip()).hostname
@@ -83,7 +83,7 @@ def run(args: argparse.Namespace,host: str) -> dict:
         progress.close()
     open_list=sections.get("ports",{}).get("open_ports",[])
     open_numbers={p["port"] for p in open_list}
-    if cmd=="headers" or cmd in ("quick","all"):
+    if cmd=="web":\n        ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)\n        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))\n    if cmd=="headers" or cmd in ("quick","all"):
         url=args.target if cmd=="headers" else pick_web_url(host,open_list)
         if url:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
