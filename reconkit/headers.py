@@ -42,6 +42,27 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
             findings.append({"header": name, "status": "weak", "severity": severity,
                              "detail": f"Value is '{value}', expected 'nosniff'."})
             score -= PENALTY[severity] // 2
+        elif name == "Strict-Transport-Security":
+            directives = {part.strip().lower() for part in value.split(";")}
+            max_age = next((part.split("=", 1)[1] for part in directives if part.startswith("max-age=")), "")
+            try:
+                if int(max_age) < 15552000:
+                    raise ValueError
+            except ValueError:
+                findings.append({"header": name, "status": "weak", "severity": severity,
+                                 "detail": "HSTS max-age is missing or shorter than 180 days."})
+                score -= PENALTY[severity] // 2
+        elif name == "Content-Security-Policy":
+            directives = value.lower()
+            risky = [token for token in ("'unsafe-inline'", "'unsafe-eval'") if token in directives]
+            if risky:
+                findings.append({"header": name, "status": "weak", "severity": severity,
+                                 "detail": "CSP contains risky source expressions: " + ", ".join(risky)})
+                score -= PENALTY[severity] // 2
+        elif name == "X-Frame-Options" and value.strip().lower() not in ("deny", "sameorigin"):
+            findings.append({"header": name, "status": "weak", "severity": severity,
+                             "detail": f"Unrecognized or weak X-Frame-Options value: '{value}'."})
+            score -= PENALTY[severity] // 2
 
     for name in LEAKY:
         value = lower.get(name.lower())
