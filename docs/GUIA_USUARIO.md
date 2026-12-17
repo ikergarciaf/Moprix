@@ -47,8 +47,8 @@ moprix --help
 ### Modo directo
 
 ```bash
-moprix example.com --i-have-permission
-moprix 192.0.2.10 --i-have-permission
+moprix example.com
+moprix 192.0.2.10
 ```
 
 Al indicar un objetivo sin subcomando se ejecuta el perfil rápido. Escanea los puertos TCP comunes configurados y realiza comprobaciones web/TLS cuando identifica un servicio adecuado. No enumera subdominios.
@@ -59,16 +59,16 @@ Al indicar un objetivo sin subcomando se ejecuta el perfil rápido. Escanea los 
 moprix
 ```
 
-Elige el tipo de reconocimiento e introduce el objetivo. Antes de iniciar cualquier escaneo, escribe `YES` para confirmar que tienes autorización.
+Elige el tipo de reconocimiento e introduce el objetivo. Utiliza la herramienta únicamente sobre sistemas propios o con autorización explícita.
 
 ### Comandos específicos
 
 ```bash
-moprix ports example.com --i-have-permission
-moprix headers https://example.com --i-have-permission
-moprix tls example.com --port 8443 --i-have-permission
-moprix subdomains example.com --i-have-permission
-moprix all example.com --include-subdomains --i-have-permission -o informe.pdf
+moprix ports example.com
+moprix headers https://example.com
+moprix tls example.com --port 8443
+moprix subdomains example.com
+moprix all example.com --include-subdomains -o informe.pdf
 ```
 
 ## Informes
