@@ -139,6 +139,7 @@ Technology fingerprints are **hints, not proof**. Header scores are indicative a
 - Active plaintext HTTP HEAD probes are limited to common HTTP ports; TLS ports are checked with HTTPS clients, not cleartext requests.
 - Banner and technology identification depend on observable responses and can be absent, incomplete or misleading.
 - TLS reports the negotiated protocol; it does not claim to enumerate every protocol version supported by the remote endpoint.
+- Reading fields from certificates that fail normal verification currently uses a private CPython SSL helper; the supported Python versions are covered by CI, but this remains a compatibility risk.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
 - CVE matches, exploit validation and intrusive vulnerability testing are intentionally out of scope.
 
