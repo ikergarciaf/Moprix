@@ -15,7 +15,7 @@
 
 MopriX is a lightweight command-line toolkit for the initial reconnaissance stage of an **authorized** security assessment. It helps map exposed TCP services, inspect web security headers, identify response-based technology clues, review TLS certificates and optionally discover subdomains.
 
-It is built in Python and uses the standard library at runtime. No mandatory third-party runtime dependencies.
+It is built in Python. Network reconnaissance uses the standard library; ReportLab is installed as a runtime dependency to generate PDF deliverables.
 
 > [!IMPORTANT]
 > Use MopriX only against systems you own or have explicit permission to assess. Every scan requires `--i-have-permission`; interactive mode asks for an explicit confirmation. You are responsible for defining and respecting the authorized scope.
@@ -30,7 +30,7 @@ It is built in Python and uses the standard library at runtime. No mandatory thi
 | Technology hints | Uses observable response headers and a bounded HTML sample |
 | TLS inspection | Reads certificate metadata, trust status and negotiated protocol/cipher |
 | DNS discovery | Optional wordlist-based subdomain discovery with basic wildcard filtering |
-| Reporting | Terminal, JSON, Markdown and standalone HTML reports |
+| Reporting | Professional PDF, standalone HTML, JSON and Markdown reports |
 
 MopriX is an initial reconnaissance tool — **not** an exploit framework, vulnerability scanner, or replacement for Nmap.
 
@@ -123,14 +123,14 @@ moprix subdomains example.com --i-have-permission
 moprix all example.com --i-have-permission
 
 # Include subdomains and export an HTML report
-moprix all example.com --include-subdomains --i-have-permission -o report.html
+moprix all example.com --include-subdomains --i-have-permission -o report.pdf
 ```
 
 ### Useful options
 
 | Option | Description |
 |---|---|
-| `-o FILE` | Save a `.json`, `.md` or `.html` report |
+| `-o FILE` | Save a `.pdf`, `.html`, `.json` or `.md` report |
 | `--json` | Print machine-readable JSON to stdout |
 | `-p PORTS` | Select ports, e.g. `22,80,443,8000-8100` |
 | `--threads N` | Set worker count |
@@ -144,7 +144,7 @@ Exit codes: `0` success, `1` module failure, `2` invalid usage or missing author
 
 ## Reports
 
-The HTML report is a self-contained document designed to share assessment observations. It includes discovered ports, header findings, technology evidence, TLS details and skipped modules. JSON is intended for automation and further analysis.
+The PDF report is the recommended deliverable for sharing: it includes an executive summary, severity counts, findings with evidence and remediation guidance, successful checks, technical observations and limitations. HTML remains available for local browser review; JSON and Markdown support automation and further analysis. Results are reconnaissance observations and should be manually validated.
 
 ## Interpretation and safety limits
 

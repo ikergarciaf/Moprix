@@ -8,14 +8,14 @@
   <a href="https://github.com/ikergarciaf/moprix/actions/workflows/ci.yml"><img src="https://github.com/ikergarciaf/moprix/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/Licencia-MIT-22c55e" alt="Licencia MIT">
-  <img src="https://img.shields.io/badge/Dependencias%20runtime-Ninguna-0f766e" alt="Sin dependencias de ejecución">
+  <img src="https://img.shields.io/badge/Informes-PDF%20%7C%20HTML-0f766e" alt="PDF and HTML reports">
 </p>
 
 [English](README.md) · **Español** · [Guía de uso](docs/GUIA_USUARIO.md) · [User guide](docs/USER_GUIDE.md)
 
 MopriX es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS y descubrir subdominios de forma opcional.
 
-Está desarrollada en Python y utiliza la biblioteca estándar durante la ejecución. No necesita dependencias externas obligatorias.
+Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca estándar; ReportLab se instala como dependencia para generar los informes PDF.
 
 > [!IMPORTANT]
 > Utiliza MopriX únicamente contra sistemas propios o para los que tengas permiso explícito. Todos los escaneos requieren `--i-have-permission`; el modo interactivo solicita una confirmación expresa. Es responsabilidad del operador definir y respetar el alcance autorizado.
@@ -30,7 +30,7 @@ Está desarrollada en Python y utiliza la biblioteca estándar durante la ejecuc
 | Indicios tecnológicos | Analiza cabeceras observables y una muestra limitada de HTML |
 | Inspección TLS | Examina metadatos del certificado, confianza, protocolo y cifrado negociados |
 | Descubrimiento DNS | Enumeración opcional de subdominios mediante wordlist y filtrado comodín básico |
-| Informes | Salida en terminal, JSON, Markdown y HTML independiente |
+| Informes | PDF profesional, HTML independiente, JSON y Markdown |
 
 MopriX está orientada al reconocimiento inicial: **no** es un framework de explotación, un escáner de vulnerabilidades ni un sustituto de Nmap.
 
@@ -123,14 +123,14 @@ moprix subdomains example.com --i-have-permission
 moprix all example.com --i-have-permission
 
 # Incluir subdominios y exportar un informe HTML
-moprix all example.com --include-subdomains --i-have-permission -o informe.html
+moprix all example.com --include-subdomains --i-have-permission -o informe.pdf
 ```
 
 ### Opciones útiles
 
 | Opción | Descripción |
 |---|---|
-| `-o FICHERO` | Guardar informe `.json`, `.md` o `.html` |
+| `-o FICHERO` | Guardar informe `.pdf`, `.html`, `.json` o `.md` |
 | `--json` | Imprimir JSON procesable por scripts |
 | `-p PUERTOS` | Seleccionar puertos, por ejemplo `22,80,443,8000-8100` |
 | `--threads N` | Configurar el número de trabajadores |
@@ -144,7 +144,7 @@ Códigos de salida: `0` correcto, `1` fallo de módulo, `2` uso incorrecto o fal
 
 ## Informes
 
-El informe HTML es un documento independiente preparado para compartir observaciones de una auditoría. Incluye puertos detectados, hallazgos de cabeceras, evidencias tecnológicas, detalles TLS y módulos omitidos. JSON está pensado para automatización y análisis posterior.
+El informe PDF es el formato recomendado para entregar resultados: incluye resumen ejecutivo, recuento por severidad, hallazgos con evidencias y recomendaciones, comprobaciones satisfactorias, observaciones técnicas y limitaciones. El HTML sigue disponible para consulta interactiva/local; JSON y Markdown permiten automatización y análisis posterior. Los resultados son observaciones de reconocimiento y deben validarse manualmente.
 
 ## Límites de interpretación y seguridad
 

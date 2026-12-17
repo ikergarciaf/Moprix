@@ -68,12 +68,12 @@ moprix ports example.com --i-have-permission
 moprix headers https://example.com --i-have-permission
 moprix tls example.com --port 8443 --i-have-permission
 moprix subdomains example.com --i-have-permission
-moprix all example.com --include-subdomains --i-have-permission -o informe.html
+moprix all example.com --include-subdomains --i-have-permission -o informe.pdf
 ```
 
 ## Informes
 
-Utiliza `-o` para guardar un informe. Se admiten las extensiones `.html`, `.json` y `.md`. El informe HTML es independiente y se puede abrir localmente en un navegador. Utiliza `--json` para imprimir JSON por la salida estándar y procesarlo mediante scripts.
+Utiliza `-o` para guardar un informe. Se admiten las extensiones `.pdf`, `.html`, `.json` y `.md`. El PDF es el formato recomendado para entregar resultados e incluye resumen ejecutivo, hallazgos, evidencias, recomendaciones y limitaciones. El HTML se puede abrir localmente en un navegador. Utiliza `--json` para imprimir JSON por la salida estándar y procesarlo mediante scripts.
 
 ## Límites importantes de interpretación
 

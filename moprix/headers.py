@@ -26,6 +26,7 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
     """Pure function: score a header dict. Easy to unit test."""
     lower = {k.lower(): v for k, v in headers.items()}
     findings = []
+    passed = []
     score = 100
 
     for name, (severity, why) in CHECKS.items():
@@ -63,6 +64,8 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
             findings.append({"header": name, "status": "weak", "severity": severity,
                              "detail": f"Unrecognized or weak X-Frame-Options value: '{value}'."})
             score -= PENALTY[severity] // 2
+        if value is not None and not any(item["header"] == name for item in findings):
+            passed.append("{} is present and passed the implemented check.".format(name))
 
     for name in LEAKY:
         value = lower.get(name.lower())
@@ -73,7 +76,7 @@ def analyze_headers(headers: dict[str, str], is_https: bool = True) -> dict:
 
     score = max(score, 0)
     grade = "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 55 else "D" if score >= 35 else "F"
-    return {"score": score, "grade": grade, "findings": findings}
+    return {"score": score, "grade": grade, "findings": findings, "passed": passed}
 
 
 def audit(url: str, timeout: float = 5.0, verify_tls: bool = True) -> dict:
