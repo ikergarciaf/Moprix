@@ -8,7 +8,7 @@
   <a href="https://github.com/ikergarciaf/moprix/actions/workflows/ci.yml"><img src="https://github.com/ikergarciaf/moprix/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776AB?logo=python&logoColor=white" alt="Python 3.9+">
   <img src="https://img.shields.io/badge/License-MIT-22c55e" alt="MIT License">
-  <img src="https://img.shields.io/badge/Runtime%20dependencies-None-0f766e" alt="No runtime dependencies">
+  <img src="https://img.shields.io/badge/Reports-PDF%20%7C%20HTML-0f766e" alt="PDF and HTML reports">
 </p>
 
 **English** · [Español](README.es.md) · [User guide](docs/USER_GUIDE.md) · [Guía de uso](docs/GUIA_USUARIO.md)
@@ -18,7 +18,7 @@ moprix is a lightweight command-line toolkit for the initial reconnaissance stag
 It is built in Python. Network reconnaissance uses the standard library; ReportLab is installed as a runtime dependency to generate PDF deliverables.
 
 > [!IMPORTANT]
-> Use moprix only against systems you own or have explicit permission to assess. Every scan requires `--i-have-permission`; interactive mode asks for an explicit confirmation. You are responsible for defining and respecting the authorized scope.
+> Use moprix only against systems you own or have explicit permission to assess. The CLI does not verify authorization or enforce scope; the operator is responsible for obtaining permission and respecting the agreed scope.
 
 ## At a glance
 
@@ -67,9 +67,23 @@ python -m pip install -e .
 moprix --help
 ```
 
-### Install with pipx
+### Kali Linux / Debian with pipx
 
 ```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv pipx
+pipx ensurepath
+pipx install git+https://github.com/ikergarciaf/moprix.git
+```
+
+If the `moprix` command is not found immediately after `pipx ensurepath`, close and reopen the terminal, then run `moprix --help`.
+
+### Other Linux / macOS distributions with pipx
+
+Install Python 3, Git and pipx using your distribution's package manager, then run:
+
+```bash
+pipx ensurepath
 pipx install git+https://github.com/ikergarciaf/moprix.git
 ```
 
@@ -82,9 +96,9 @@ moprix provides three ways to work, depending on how much control you need.
 Pass a domain, IP address or URL. moprix automatically selects the quick profile:
 
 ```bash
-moprix example.com --i-have-permission
-moprix 192.0.2.10 --i-have-permission
-moprix https://example.com:8443 --i-have-permission
+moprix example.com
+moprix 192.0.2.10
+moprix https://example.com:8443
 ```
 
 The quick profile checks common TCP ports, audits HTTP headers and gathers technology hints when it identifies a web endpoint. It inspects TLS on recognized TLS ports. Subdomain enumeration is not included by default.
@@ -97,7 +111,7 @@ Run the command without arguments in a terminal:
 moprix
 ```
 
-Select quick reconnaissance, port scanning, HTTP headers, subdomain discovery, TLS inspection or a standard full scan. Before starting, the menu asks you to type `YES` to confirm authorization.
+Select quick reconnaissance, port scanning, HTTP headers, subdomain discovery, TLS inspection or a standard full scan. The menu does not ask for an authorization confirmation; you must obtain permission and define the scope before running any scan.
 
 ### 3. Advanced commands
 
@@ -105,25 +119,25 @@ Use a focused command when you want to run one module or control its options:
 
 ```bash
 # TCP scan
-moprix ports example.com --i-have-permission
+moprix ports example.com
 
 # Select ports and save JSON
-moprix ports example.com -p 22,80,443,8000-8100 --i-have-permission -o ports.json
+moprix ports example.com -p 22,80,443,8000-8100 -o ports.json
 
 # HTTP headers and technology hints
-moprix headers https://example.com --i-have-permission
+moprix headers https://example.com
 
 # TLS inspection on a custom port
-moprix tls example.com --port 8443 --i-have-permission
+moprix tls example.com --port 8443
 
 # Optional DNS subdomain discovery
-moprix subdomains example.com --i-have-permission
+moprix subdomains example.com
 
 # Standard full scan (subdomains remain opt-in)
-moprix all example.com --i-have-permission
+moprix all example.com
 
 # Include subdomains and export an HTML report
-moprix all example.com --include-subdomains --i-have-permission -o report.pdf
+moprix all example.com --include-subdomains -o report.pdf
 ```
 
 ### Useful options
@@ -140,7 +154,7 @@ moprix all example.com --include-subdomains --i-have-permission -o report.pdf
 | `--no-color` | Disable terminal colors |
 | `--insecure` | Disable TLS verification for HTTP requests (controlled testing only) |
 
-Exit codes: `0` success, `1` module failure, `2` invalid usage or missing authorization, `130` interrupted.
+Exit codes: `0` success, `1` module failure, `2` invalid usage, `130` interrupted.
 
 ## Reports
 

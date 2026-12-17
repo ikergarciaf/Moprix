@@ -18,7 +18,7 @@ moprix es una herramienta ligera de terminal para la fase inicial de reconocimie
 Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca estándar; ReportLab se instala como dependencia para generar los informes PDF.
 
 > [!IMPORTANT]
-> Utiliza moprix únicamente contra sistemas propios o para los que tengas permiso explícito. Todos los escaneos requieren `--i-have-permission`; el modo interactivo solicita una confirmación expresa. Es responsabilidad del operador definir y respetar el alcance autorizado.
+> Utiliza moprix únicamente contra sistemas propios o para los que tengas permiso explícito. La CLI no verifica la autorización ni aplica límites de alcance: el operador es responsable de obtener los permisos y respetar el alcance acordado.
 
 ## Funcionalidades
 
@@ -82,9 +82,9 @@ moprix ofrece tres formas de trabajar, según el nivel de control que necesites.
 Indica un dominio, dirección IP o URL. moprix selecciona automáticamente el perfil rápido:
 
 ```bash
-moprix example.com --i-have-permission
-moprix 192.0.2.10 --i-have-permission
-moprix https://example.com:8443 --i-have-permission
+moprix example.com
+moprix 192.0.2.10
+moprix https://example.com:8443
 ```
 
 El perfil rápido comprueba puertos TCP comunes, audita cabeceras HTTP y recopila indicios tecnológicos cuando identifica un servicio web. Inspecciona TLS en puertos TLS reconocidos. No enumera subdominios por defecto.
@@ -97,7 +97,7 @@ Ejecuta el comando sin argumentos desde una terminal:
 moprix
 ```
 
-Podrás elegir reconocimiento rápido, escaneo de puertos, cabeceras HTTP, descubrimiento de subdominios, inspección TLS o escaneo completo estándar. Antes de empezar, el menú solicita escribir `YES` para confirmar la autorización.
+Podrás elegir reconocimiento rápido, escaneo de puertos, cabeceras HTTP, descubrimiento de subdominios, inspección TLS o escaneo completo estándar. El menú permite elegir el tipo de análisis y el objetivo sin solicitar confirmaciones adicionales.
 
 ### 3. Comandos avanzados
 
@@ -105,25 +105,25 @@ Utiliza comandos específicos para ejecutar un módulo o controlar sus opciones:
 
 ```bash
 # Escaneo TCP
-moprix ports example.com --i-have-permission
+moprix ports example.com
 
 # Seleccionar puertos y guardar JSON
-moprix ports example.com -p 22,80,443,8000-8100 --i-have-permission -o puertos.json
+moprix ports example.com -p 22,80,443,8000-8100 -o puertos.json
 
 # Cabeceras HTTP e indicios tecnológicos
-moprix headers https://example.com --i-have-permission
+moprix headers https://example.com
 
 # Inspección TLS en un puerto personalizado
-moprix tls example.com --port 8443 --i-have-permission
+moprix tls example.com --port 8443
 
 # Descubrimiento DNS opcional de subdominios
-moprix subdomains example.com --i-have-permission
+moprix subdomains example.com
 
 # Escaneo completo estándar (los subdominios siguen siendo opcionales)
-moprix all example.com --i-have-permission
+moprix all example.com
 
 # Incluir subdominios y exportar un informe HTML
-moprix all example.com --include-subdomains --i-have-permission -o informe.pdf
+moprix all example.com --include-subdomains -o informe.pdf
 ```
 
 ### Opciones útiles
@@ -140,7 +140,7 @@ moprix all example.com --include-subdomains --i-have-permission -o informe.pdf
 | `--no-color` | Desactivar colores de terminal |
 | `--insecure` | Desactivar verificación TLS en peticiones HTTP (solo pruebas controladas) |
 
-Códigos de salida: `0` correcto, `1` fallo de módulo, `2` uso incorrecto o falta de autorización, `130` interrupción.
+Códigos de salida: `0` correcto, `1` fallo de módulo, `2` uso incorrecto, `130` interrupción.
 
 ## Informes
 

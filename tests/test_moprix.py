@@ -404,7 +404,7 @@ def test_pick_web_url_uses_detected_http_on_odd_port():
 
 def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys, monkeypatch):
     monkeypatch.setattr(ports, "HTTP_PROBE_PORTS", ports.HTTP_PROBE_PORTS | {http_server})
-    rc = main(["all", "127.0.0.1", "-p", str(http_server), "--json", "-q", "--i-have-permission"])
+    rc = main(["all", "127.0.0.1", "-p", str(http_server), "--json", "-q", ])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert data["headers"]["url"].endswith(f":{http_server}/") or str(http_server) in data["headers"]["url"]
@@ -413,27 +413,28 @@ def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys, monkeypatc
 # ---------- cli end-to-end ----------
 
 
-def test_bare_target_uses_quick_profile_and_requires_authorization(capsys):
-    assert main(["127.0.0.1", "-p", "1", "-q"]) == 2
-    assert "authorized" in capsys.readouterr().err.lower()
+def test_bare_target_uses_quick_profile_without_confirmation(capsys):
+    rc = main(["127.0.0.1", "-p", "1", "-q"])
+    assert rc == 0
+    assert "authorized" not in capsys.readouterr().err.lower()
 
 
 def test_quick_profile_does_not_run_subdomain_enumeration(capsys):
-    rc = main(["quick", "127.0.0.1", "-p", "1", "--json", "-q", "--i-have-permission"])
+    rc = main(["quick", "127.0.0.1", "-p", "1", "--json", "-q", ])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert "subdomains" not in data
 
-def test_cli_requires_permission_flag():
-    assert main(["ports", "127.0.0.1", "-q"]) == 2
+def test_cli_ports_runs_without_permission_flag():
+    assert main(["ports", "127.0.0.1", "-p", "1", "-q"]) == 0
 
 
 def test_cli_rejects_bad_output_extension():
-    assert main(["ports", "127.0.0.1", "--i-have-permission", "-q", "-o", "x.txt"]) == 2
+    assert main(["ports", "127.0.0.1", "-q", "-o", "x.txt"]) == 2
 
 
 def test_cli_ports_json_stdout(tcp_server, capsys):
-    rc = main(["ports", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", "--i-have-permission"])
+    rc = main(["ports", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", ])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert data["ports"]["open_ports"][0]["version"] == "OpenSSH_9.6"
@@ -442,30 +443,30 @@ def test_cli_ports_json_stdout(tcp_server, capsys):
 def test_cli_writes_report_in_new_dir(tcp_server, tmp_path):
     out = tmp_path / "sub" / "r.json"
     rc = main(["ports", "127.0.0.1", "-p", str(tcp_server), "-q", "--no-color",
-               "--i-have-permission", "-o", str(out)])
+               "-o", str(out)])
     assert rc == 0
     assert json.loads(out.read_text())["ports"]["open_ports"][0]["port"] == tcp_server
 
 
 def test_cli_accepts_url_target(tcp_server):
     assert main(["ports", f"http://127.0.0.1:{tcp_server}/x", "-p", str(tcp_server), "-q",
-                 "--i-have-permission"]) == 0
+                 ]) == 0
 
 
 def test_cli_subdomains_rejects_ip():
-    assert main(["subdomains", "127.0.0.1", "-q", "--i-have-permission"]) == 2
+    assert main(["subdomains", "127.0.0.1", "-q", ]) == 2
 
 
 def test_cli_missing_wordlist():
-    assert main(["subdomains", "example.test", "-w", "/no/such/file", "-q", "--i-have-permission"]) == 2
+    assert main(["subdomains", "example.test", "-w", "/no/such/file", "-q", ]) == 2
 
 
 def test_cli_dns_failure_exit_code():
-    assert main(["ports", "nonexistent.invalid", "-p", "80", "-q", "--i-have-permission"]) == 1
+    assert main(["ports", "nonexistent.invalid", "-p", "80", "-q", ]) == 1
 
 
 def test_cli_all_on_ip_skips_modules(tcp_server, capsys):
-    rc = main(["all", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", "--i-have-permission"])
+    rc = main(["all", "127.0.0.1", "-p", str(tcp_server), "--json", "-q", ])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     skipped = " ".join(data["skipped"])
@@ -473,7 +474,7 @@ def test_cli_all_on_ip_skips_modules(tcp_server, capsys):
 
 
 def test_cli_tls_command(tls_server, capsys):
-    rc = main(["tls", "127.0.0.1", "--port", str(tls_server), "--json", "-q", "--i-have-permission"])
+    rc = main(["tls", "127.0.0.1", "--port", str(tls_server), "--json", "-q", ])
     assert rc == 0
     assert json.loads(capsys.readouterr().out)["tls"]["self_signed"] is True
 

@@ -47,8 +47,8 @@ moprix --help
 ### Direct target mode
 
 ```bash
-moprix example.com --i-have-permission
-moprix 192.0.2.10 --i-have-permission
+moprix example.com
+moprix 192.0.2.10
 ```
 
 A target without a subcommand starts the quick profile. It scans the configured common TCP ports and performs web/TLS checks when an appropriate service is identified. It does not enumerate subdomains.
@@ -59,16 +59,16 @@ A target without a subcommand starts the quick profile. It scans the configured 
 moprix
 ```
 
-Choose a scan type and enter the target. Before any scan, type `YES` to confirm that you have permission.
+Choose a scan type and enter the target. The CLI does not verify authorization: use moprix only on systems you own or have explicit permission to assess.
 
 ### Focused commands
 
 ```bash
-moprix ports example.com --i-have-permission
-moprix headers https://example.com --i-have-permission
-moprix tls example.com --port 8443 --i-have-permission
-moprix subdomains example.com --i-have-permission
-moprix all example.com --include-subdomains --i-have-permission -o report.pdf
+moprix ports example.com
+moprix headers https://example.com
+moprix tls example.com --port 8443
+moprix subdomains example.com
+moprix all example.com --include-subdomains -o report.pdf
 ```
 
 ## Reports
