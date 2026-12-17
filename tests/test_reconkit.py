@@ -123,7 +123,7 @@ def test_http_probe_is_explicit():
         try:
             request = server.recv(1024)
             assert request.startswith(b"HEAD / HTTP/1.0")
-            server.sendall(b"HTTP/1.0 200 OK\\r\\nServer: TestSrv/1.0\\r\\n\\r\\n")
+            server.sendall(b"HTTP/1.0 200 OK\r\nServer: TestSrv/1.0\r\n\r\n")
         finally:
             server.close()
     worker = threading.Thread(target=respond)
