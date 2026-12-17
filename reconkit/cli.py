@@ -43,7 +43,7 @@ def build_parser() -> argparse.ArgumentParser:
         sp.add_argument("--no-banner",action="store_true",help="Skip banner grabbing")
     def threads(sp): sp.add_argument("--threads",type=int,help="Worker threads (default: 100 ports, 50 DNS)")
     sp=sub.add_parser("quick",help="Quick reconnaissance (default when a target is supplied)")
-    common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
+    common(sp); port_opts(sp); threads(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp=sub.add_parser("ports",help="TCP port scan with conservative banner grabbing")
     common(sp); port_opts(sp); threads(sp)
     sp=sub.add_parser("headers",help="HTTP security header audit")
