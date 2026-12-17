@@ -64,15 +64,10 @@ Suppress banner and status messages.
 .B \-\-no-color
 Disable colors (also honors NO_COLOR).
 .TP
-.B \-\-i-have-permission
-Required. Confirms authorization to test the target.
 .SH AUTHORIZATION
 The CLI does not verify authorization or enforce scope. Run moprix only against systems you own or have explicit permission to assess. The operator is responsible for obtaining permission and respecting the agreed scope.
 .SH EXIT STATUS
 0 success, 1 scan module failure, 2 usage error, 130 interrupted.
 .SH EXAMPLES
 .nf
-moprix example.com \-\-i-have-permission
-moprix ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
-moprix all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
 .fi
