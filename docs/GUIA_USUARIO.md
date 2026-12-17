@@ -1,0 +1,87 @@
+# Guía de uso de Reconza
+
+Reconza es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones; no explota vulnerabilidades ni certifica que un sistema sea seguro.
+
+## Requisitos
+
+- Python 3.9 o superior.
+- Windows, Linux o macOS.
+- Conectividad de red con el objetivo autorizado.
+- Permiso explícito para realizar la auditoría.
+
+## Instalación desde el código fuente
+
+### Windows (PowerShell)
+
+```powershell
+git clone https://github.com/ikergarciaf/reconza.git
+cd reconza
+py -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e .
+reconza --help
+```
+
+Si PowerShell bloquea la activación, permite la ejecución solo en el proceso actual:
+
+```powershell
+Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass
+.\.venv\Scripts\Activate.ps1
+```
+
+### Linux / macOS
+
+```bash
+git clone https://github.com/ikergarciaf/reconza.git
+cd reconza
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -e .
+reconza --help
+```
+
+## Formas de uso
+
+### Modo directo
+
+```bash
+reconza example.com --i-have-permission
+reconza 192.0.2.10 --i-have-permission
+```
+
+Al indicar un objetivo sin subcomando se ejecuta el perfil rápido. Escanea los puertos TCP comunes configurados y realiza comprobaciones web/TLS cuando identifica un servicio adecuado. No enumera subdominios.
+
+### Modo interactivo
+
+```bash
+reconza
+```
+
+Elige el tipo de reconocimiento e introduce el objetivo. Antes de iniciar cualquier escaneo, escribe `YES` para confirmar que tienes autorización.
+
+### Comandos específicos
+
+```bash
+reconza ports example.com --i-have-permission
+reconza headers https://example.com --i-have-permission
+reconza tls example.com --port 8443 --i-have-permission
+reconza subdomains example.com --i-have-permission
+reconza all example.com --include-subdomains --i-have-permission -o informe.html
+```
+
+## Informes
+
+Utiliza `-o` para guardar un informe. Se admiten las extensiones `.html`, `.json` y `.md`. El informe HTML es independiente y se puede abrir localmente en un navegador. Utiliza `--json` para imprimir JSON por la salida estándar y procesarlo mediante scripts.
+
+## Límites importantes de interpretación
+
+- El escaneo TCP connect no es un escaneo SYN.
+- Los banners y las firmas tecnológicas son indicios, no pruebas; pueden ocultarse o falsificarse.
+- Las calificaciones de cabeceras son orientativas y no constituyen una auditoría completa de seguridad de aplicaciones.
+- El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
+- La búsqueda de subdominios mediante wordlist genera consultas DNS y debe limitarse al alcance autorizado.
+- Reconza no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
+
+Verifica manualmente las observaciones y conserva la autorización escrita y los límites de alcance de cada auditoría.
