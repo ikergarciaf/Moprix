@@ -156,7 +156,7 @@ El informe HTML es un documento independiente preparado para compartir observaci
 - La búsqueda de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
 - Reconza no ejecuta exploits, ataques de credenciales, validación de CVE ni comprobaciones intrusivas de vulnerabilidades.
 
-Consulta las [notas de arquitectura y diseño](docs/ARCHITECTURE.md) para conocer los módulos, las decisiones de implementación y las limitaciones conocidas.
+Consulta las [notas de arquitectura y diseño](docs/ARCHITECTURE.md) · [versión en español](docs/ARQUITECTURA.md) para conocer los módulos, las decisiones de implementación y las limitaciones conocidas.
 
 ## Desarrollo
 
