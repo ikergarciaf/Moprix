@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.0
+
+- Simplified first-run experience: a bare target now runs the quick profile and interactive mode no longer blocks on a confirmation prompt.
+- Removed the mandatory `--i-have-permission` CLI flag while retaining clear authorization and scope requirements in the documentation.
+- Updated shell completions, installation guidance for Kali/Debian, bilingual user documentation and CLI regression tests.
+
 ## 0.6.0
 
 - Added professional PDF security assessment reports with executive summary, severity counts, evidence, remediation guidance, successful checks, technical observations and scope limitations.
