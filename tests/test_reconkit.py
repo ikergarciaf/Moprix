@@ -117,6 +117,9 @@ def test_scan_does_not_probe_unknown_port_with_http():
     assert 65534 not in ports.HTTP_PROBE_PORTS
     assert 443 not in ports.HTTP_PROBE_PORTS
     assert 8443 not in ports.HTTP_PROBE_PORTS
+    assert 5001 not in ports.HTTP_PROBE_PORTS
+    assert 7001 not in ports.HTTP_PROBE_PORTS
+    assert 9000 not in ports.HTTP_PROBE_PORTS
 
 
 def test_http_probe_is_explicit():
