@@ -32,10 +32,10 @@ def parse_ports(spec: str) -> list[int]:
 
 def _clean(data: bytes) -> str:
     if not data: return ""
-    text = data.decode("latin-1").replace("\\r", "")
-    bad = sum(1 for c in text if not (c.isprintable() or c == "\\n"))
+    text = data.decode("latin-1").replace("\r", "")
+    bad = sum(1 for c in text if not (c.isprintable() or c == "\n"))
     if bad > len(text) * .3: return ""
-    return "".join(c if c.isprintable() or c == "\\n" else "." for c in text).strip()[:300]
+    return "".join(c if c.isprintable() or c == "\n" else "." for c in text).strip()[:300]
 
 def grab_banner(sock: socket.socket, host: str, timeout: float, probe_http: bool = False) -> str:
     """Read passive banners; only send HTTP HEAD on explicitly recognized web ports."""
@@ -47,16 +47,16 @@ def grab_banner(sock: socket.socket, host: str, timeout: float, probe_http: bool
     if not probe_http: return ""
     try:
         sock.settimeout(timeout)
-        sock.sendall(f"HEAD / HTTP/1.0\\r\\nHost: {host}\\r\\nUser-Agent: ReconKit/0.3\\r\\nConnection: close\\r\\n\\r\\n".encode())
+        sock.sendall(f"HEAD / HTTP/1.0\r\nHost: {host}\r\nUser-Agent: ReconKit/0.3\r\nConnection: close\r\n\r\n".encode())
         return _clean(sock.recv(512))
     except (socket.timeout, OSError): return ""
 
 def identify(banner: str) -> tuple[str | None, str]:
     if not banner: return None, ""
-    m = re.match(r"SSH-[\\d.]+-(\\S+)", banner)
+    m = re.match(r"SSH-[\d.]+-(\S+)", banner)
     if m: return "ssh", m.group(1)
     if banner.startswith("HTTP/"):
-        m = re.search(r"^Server:\\s*(.+)$", banner, re.I | re.M)
+        m = re.search(r"^Server:\s*(.+)$", banner, re.I | re.M)
         return "http", m.group(1).strip() if m else ""
     m = re.match(r"220[ -](.*)", banner)
     if m:
