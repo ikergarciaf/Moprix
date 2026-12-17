@@ -150,7 +150,7 @@ def test_scan_ipv6_loopback():
         try:
             conn, _ = server.accept()
             with conn:
-                conn.sendall(b"SSH-2.0-OpenSSH_9.6\\r\\n")
+                conn.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
         finally:
             server.close()
     worker = threading.Thread(target=serve, daemon=True)
