@@ -1,17 +1,17 @@
-# ReconKit architecture
+# Reconza architecture
 
 ## Purpose
 
-ReconKit is designed for the initial, non-intrusive reconnaissance stage of an authorized security assessment. Its goal is to collect a compact set of observations that help an operator understand exposed services and web-facing configuration before deeper manual testing.
+Reconza is designed for the initial, non-intrusive reconnaissance stage of an authorized security assessment. It collects a compact set of observations that help an operator understand exposed services and web-facing configuration before deeper manual testing.
 
 It is not a vulnerability scanner, exploit framework or replacement for Nmap.
 
 ## Execution flow
 
-1. **Input and authorization** — the CLI normalizes a domain, IP address or URL and requires an explicit authorization confirmation.
+1. **Input and authorization** — the CLI normalizes a domain, IP address or URL and requires explicit authorization confirmation.
 2. **Target resolution** — the TCP scanner resolves the target using the system resolver and supports IPv4 and IPv6 addresses.
-3. **Service discovery** — TCP connect attempts identify reachable ports. Services that speak first may provide a banner. Plaintext HTTP HEAD probes are restricted to common HTTP ports; HTTPS ports are inspected using TLS-aware HTTP clients.
-4. **Web assessment** — when a web endpoint is identified, ReconKit checks HTTP security headers and gathers response-based technology hints from headers and a bounded response sample.
+3. **Service discovery** — TCP connect attempts identify reachable ports. Services that speak first may provide a banner. Plaintext HTTP HEAD probes are restricted to common HTTP ports; HTTPS ports use TLS-aware HTTP clients.
+4. **Web assessment** — when a web endpoint is identified, Reconza checks HTTP security headers and gathers response-based technology hints from headers and a bounded response sample.
 5. **TLS inspection** — recognized TLS endpoints are inspected for certificate metadata, trust status and the negotiated protocol and cipher.
 6. **Optional DNS discovery** — subdomain wordlist enumeration is a separate command and is opt-in in the standard full profile.
 7. **Reporting** — modules return structured dictionaries. The report layer renders terminal, JSON, Markdown or standalone HTML output.
@@ -20,8 +20,8 @@ It is not a vulnerability scanner, exploit framework or replacement for Nmap.
 
 | Entry point | Intended use | Modules |
 |---|---|---|
-| `reconkit TARGET` / `quick` | Fast first look | Common TCP ports, web headers and technology hints, TLS when detected |
-| `reconkit` | Guided operation | Interactive selection of a profile or module |
+| `reconza TARGET` / `quick` | Fast first look | Common TCP ports, web headers and technology hints, TLS when detected |
+| `reconza` | Guided operation | Interactive selection of a profile or module |
 | Advanced subcommands | Focused assessment and scripting | Ports, headers, subdomains, TLS or standard full scan |
 
 Subdomain enumeration is not included in quick mode and must be requested explicitly in the full profile. This keeps the default workflow predictable and avoids generating unnecessary DNS traffic.
@@ -41,10 +41,10 @@ The modules are intentionally small and return structured data so that CLI outpu
 
 ## Safety and reliability choices
 
-- Every scan requires an explicit authorization flag; the interactive mode asks the operator to type `YES`.
+- Every scan requires an explicit authorization flag; interactive mode asks the operator to type `YES`.
 - Port range endpoints are validated before expanding ranges.
 - TCP connect timeouts and capped worker pools prevent unbounded connection waits or thread creation (500 TCP workers and 100 DNS workers maximum).
-- Active HTTP probes are restricted to common web ports rather than sent to arbitrary open services.
+- Active plaintext HTTP probes are restricted to common HTTP ports rather than sent to arbitrary open services.
 - Technology fingerprinting reads at most 64 KiB of response content and labels matches with their evidence source.
 - HTML report values are escaped before rendering.
 - Subdomain discovery is opt-in in the full profile.
@@ -52,7 +52,7 @@ The modules are intentionally small and return structured data so that CLI outpu
 
 ## Interpretation limits
 
-ReconKit reports observations, not proof of security or vulnerability.
+Reconza reports observations, not proof of security or vulnerability.
 
 - A service banner can be hidden, altered or misleading.
 - Technology signatures can produce false positives and should be manually validated.

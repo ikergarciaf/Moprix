@@ -3,14 +3,14 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "reconkit"
-version = "0.3.0"
-description = "Lightweight reconnaissance and web exposure assessment toolkit"
+name = "reconza"
+version = "0.4.0"
+description = "Lightweight authorized network reconnaissance and web exposure assessment toolkit"
 readme = "README.md"
 requires-python = ">=3.9"
 license = "MIT"
-authors = [{ name = "Iker García" }]
-keywords = ["security", "pentesting", "reconnaissance", "port-scanner", "web-security", "cli"]
+authors = [{ name = "Iker García Fernández" }]
+keywords = ["security", "pentesting", "reconnaissance", "port-scanner", "web-security", "ipv6", "cli"]
 classifiers = [
     "Environment :: Console",
     "Intended Audience :: Information Technology",
@@ -20,20 +20,22 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://github.com/ikergarciaf/reconkit"
-Issues = "https://github.com/ikergarciaf/reconkit/issues"
+Homepage = "https://github.com/ikergarciaf/reconza"
+Documentation = "https://github.com/ikergarciaf/reconza#readme"
+Issues = "https://github.com/ikergarciaf/reconza/issues"
+Source = "https://github.com/ikergarciaf/reconza"
 
 [project.optional-dependencies]
 dev = ["pytest"]
 
 [project.scripts]
-reconkit = "reconkit.cli:main"
+reconza = "reconza.cli:main"
 
 [tool.setuptools]
-packages = ["reconkit"]
+packages = ["reconza"]
 
 [tool.setuptools.package-data]
-reconkit = ["data/*.txt"]
+reconza = ["data/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

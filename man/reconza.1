@@ -1,16 +1,16 @@
-.TH RECONKIT 1 "2026" "reconkit 0.3.0" "User Commands"
+.TH RECONZA 1 "2026" "reconza 0.4.0" "User Commands"
 .SH NAME
-reconkit \- lightweight reconnaissance toolkit for authorized security testing
+reconza \- lightweight reconnaissance toolkit for authorized security testing
 .SH SYNOPSIS
-.B reconkit
+.B reconza
 .RI [ target ]
 .RI [ options ]
 .br
-.B reconkit
+.B reconza
 .I command target
 .RI [ options ]
 .SH DESCRIPTION
-ReconKit performs TCP connect scanning, HTTP security header assessment, passive web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
+Reconza performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
 .PP
 A target supplied without a command runs the quick reconnaissance profile. Running without arguments opens the interactive menu when attached to a terminal.
 .SH COMMANDS
@@ -22,7 +22,7 @@ Quick scan profile. Also selected by providing a target without a subcommand.
 TCP connect scan with conservative banner grabbing and service identification.
 .TP
 .B headers
-HTTP security header audit and passive technology fingerprinting.
+HTTP security header audit and response-based technology fingerprinting.
 .TP
 .B subdomains
 DNS wordlist-based subdomain discovery.
@@ -56,7 +56,7 @@ Include DNS wordlist discovery in an all scan.
 Write report to FILE (.json, .md or .html).
 .TP
 .B \-\-json
-Print report as JSON to stdout.
+Print report as JSON.
 .TP
 .BR \-q ", " \-\-quiet
 Suppress banner and status messages.
@@ -70,7 +70,7 @@ Required. Confirms authorization to test the target.
 0 success, 1 scan module failure, 2 usage or authorization error, 130 interrupted.
 .SH EXAMPLES
 .nf
-reconkit example.com \-\-i-have-permission
-reconkit ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
-reconkit all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
+reconza example.com \-\-i-have-permission
+reconza ports scanme.nmap.org \-p 20\-100,443 \-\-i-have-permission
+reconza all example.com \-\-include-subdomains \-\-i-have-permission \-o report.html
 .fi

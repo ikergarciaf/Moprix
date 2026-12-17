@@ -1,17 +1,18 @@
-"""Command line interface for ReconKit."""
+"""Command line interface for Reconza."""
 from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from reconkit import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
+from reconza import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
 
 BANNER = r"""
-  ____                      _  __ _ _
- |  _ \\ ___  ___ ___  _ __ | |/ /(_) |_
- | |_) / _ \\/ __/ _ \\| '_ \\| ' / | | __|
- |  _ <  __/ (_| (_) | | | | . \\ | | |_
- |_| \\_\\___|\\___\\___/|_| |_|_|\\_\\|_|\\__|   v{v}
- Modular reconnaissance for authorized security testing.
+  ____  _____ ____ ___  _   _ ______
+ |  _ \| ____/ ___|_ _| \ | |__  /
+ | |_) |  _| \___ \| ||  \| | / /
+ |  _ <| |___ ___) | || |\  |/ /_
+ |_| \_\_____|____/___|_| \_|____|
+          RECONZA  v{v}
+   Authorized network reconnaissance
 """
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
@@ -27,8 +28,8 @@ def is_ip(host: str) -> bool:
     except ValueError: return False
 
 def build_parser() -> argparse.ArgumentParser:
-    p=argparse.ArgumentParser(prog="reconkit",description="Reconnaissance toolkit for authorized testing.")
-    p.add_argument("--version",action="version",version=f"reconkit {__version__}")
+    p=argparse.ArgumentParser(prog="reconza",description="Reconza — authorized network and web reconnaissance.")
+    p.add_argument("--version",action="version",version=f"Reconza {__version__}")
     sub=p.add_subparsers(dest="command",required=True)
     def common(sp):
         sp.add_argument("target",help="Domain, IP or URL")
@@ -119,7 +120,7 @@ def run(args: argparse.Namespace,host: str) -> dict:
 
 def interactive() -> int:
     if not sys.stdin.isatty() or not sys.stdout.isatty():
-        print("Use 'reconkit --help' or run 'reconkit example.com' for quick reconnaissance.")
+        print("Use 'reconza --help' or run 'reconza example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
     print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  0) Exit")
