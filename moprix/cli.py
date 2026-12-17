@@ -145,7 +145,7 @@ def main(argv: list[str] | None=None) -> int:
     try:
         host=normalize_target(args.target)
         if args.output and Path(args.output).suffix.lower() not in (".json",".md",".html",".pdf"):
-            raise ValueError("Output file must end in .json, .md or .html")
+            raise ValueError("Output file must end in .pdf, .html, .json or .md")
         if getattr(args,"timeout",1.0)<=0: raise ValueError("Timeout must be greater than zero")
         sections=run(args,host)
     except (ValueError,FileNotFoundError) as exc: ui.error(str(exc)); return 2
