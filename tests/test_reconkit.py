@@ -115,6 +115,8 @@ def test_scan_banner_and_version(tcp_server):
 def test_scan_does_not_probe_unknown_port_with_http():
     """Unknown services must not receive an unsolicited HTTP request."""
     assert 65534 not in ports.HTTP_PROBE_PORTS
+    assert 443 not in ports.HTTP_PROBE_PORTS
+    assert 8443 not in ports.HTTP_PROBE_PORTS
 
 
 def test_http_probe_is_explicit():
