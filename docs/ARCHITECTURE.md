@@ -10,7 +10,7 @@ It is not a vulnerability scanner, exploit framework or replacement for Nmap.
 
 1. **Input and authorization** — the CLI normalizes a domain, IP address or URL and requires an explicit authorization confirmation.
 2. **Target resolution** — the TCP scanner resolves the target using the system resolver and supports IPv4 and IPv6 addresses.
-3. **Service discovery** — TCP connect attempts identify reachable ports. Services that speak first may provide a banner. HTTP HEAD probes are restricted to a small allowlist of common web ports.
+3. **Service discovery** — TCP connect attempts identify reachable ports. Services that speak first may provide a banner. Plaintext HTTP HEAD probes are restricted to common HTTP ports; HTTPS ports are inspected using TLS-aware HTTP clients.
 4. **Web assessment** — when a web endpoint is identified, ReconKit checks HTTP security headers and gathers response-based technology hints from headers and a bounded response sample.
 5. **TLS inspection** — recognized TLS endpoints are inspected for certificate metadata, trust status and the negotiated protocol and cipher.
 6. **Optional DNS discovery** — subdomain wordlist enumeration is a separate command and is opt-in in the standard full profile.
@@ -43,7 +43,7 @@ The modules are intentionally small and return structured data so that CLI outpu
 
 - Every scan requires an explicit authorization flag; the interactive mode asks the operator to type `YES`.
 - Port range endpoints are validated before expanding ranges.
-- TCP connect timeouts and worker limits prevent unbounded connection waits or thread creation.
+- TCP connect timeouts and capped worker pools prevent unbounded connection waits or thread creation (500 TCP workers and 100 DNS workers maximum).
 - Active HTTP probes are restricted to common web ports rather than sent to arbitrary open services.
 - Technology fingerprinting reads at most 64 KiB of response content and labels matches with their evidence source.
 - HTML report values are escaped before rendering.
