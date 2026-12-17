@@ -19,7 +19,7 @@ En tiempo de ejecución utiliza la biblioteca estándar de Python: no necesita d
 - Escaneo TCP connect con identificación básica de servicios y recogida prudente de banners.
 - Resolución de nombres IPv4 e IPv6.
 - Auditoría de cabeceras HTTP con hallazgos explicados y puntuación orientativa.
-- Indicadores pasivos de tecnologías a partir de cabeceras HTTP y una muestra limitada de la respuesta.
+- Indicadores de tecnologías basados en respuestas a partir de cabeceras HTTP y una muestra limitada de la respuesta.
 - Inspección de certificado TLS, caducidad, confianza, protocolo y cifrado negociados.
 - Descubrimiento opcional de subdominios mediante wordlist y filtrado DNS comodín básico.
 - Informes en terminal, JSON, Markdown y HTML independiente.
