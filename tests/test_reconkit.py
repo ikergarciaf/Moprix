@@ -137,6 +137,30 @@ def test_http_probe_is_explicit():
     assert ports.identify(banner) == ("http", "TestSrv/1.0")
 
 
+
+def test_scan_ipv6_loopback():
+    try:
+        server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+        server.bind(("::1", 0))
+        server.listen(1)
+    except OSError:
+        pytest.skip("IPv6 loopback is not available")
+    port = server.getsockname()[1]
+    def serve():
+        try:
+            conn, _ = server.accept()
+            with conn:
+                conn.sendall(b"SSH-2.0-OpenSSH_9.6\\r\\n")
+        finally:
+            server.close()
+    worker = threading.Thread(target=serve, daemon=True)
+    worker.start()
+    result = ports.scan("::1", [port], timeout=1)
+    worker.join(timeout=2)
+    assert result["ip"] == "::1"
+    assert result["open_ports"][0]["service"] == "ssh"
+
+
 def test_scan_closed_port():
     s = socket.socket()
     s.bind(("127.0.0.1", 0))
@@ -349,6 +373,7 @@ def _op(*nums, http=()):
 
 
 def test_pick_web_url():
+    assert pick_web_url("::1", _op(443)) == "https://[::1]"
     assert pick_web_url("h", _op(80, 443)) == "https://h"
     assert pick_web_url("h", _op(80)) == "http://h"
     assert pick_web_url("h", _op(8080)) == "http://h:8080"
