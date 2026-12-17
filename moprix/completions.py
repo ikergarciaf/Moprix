@@ -12,7 +12,7 @@ BASH = r"""_moprix() {
         -o|--output|-w|--wordlist) COMPREPLY=( $(compgen -f -- "$cur") ); return ;;
         completion) COMPREPLY=( $(compgen -W "bash zsh" -- "$cur") ); return ;;
     esac
-    COMPREPLY=( $(compgen -W "-p --ports -t --timeout --threads --no-banner --insecure -w --wordlist --port -o --output --json -q --quiet --no-color --i-have-permission --include-subdomains -h --help" -- "$cur") )
+    COMPREPLY=( $(compgen -W "-p --ports -t --timeout --threads --no-banner --insecure -w --wordlist --port -o --output --json -q --quiet --no-color --include-subdomains -h --help" -- "$cur") )
 }
 complete -F _moprix moprix
 """
@@ -36,7 +36,6 @@ _moprix() {
             ;;
         args)
             _arguments \
-                '--i-have-permission[confirm authorization]' \
                 '--include-subdomains[include DNS subdomain discovery]' \
                 '--json[print JSON to stdout]' \
                 '--no-color[disable colors]' \
