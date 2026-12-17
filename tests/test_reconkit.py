@@ -215,6 +215,19 @@ def test_analyze_headers_good():
     assert r["grade"] == "A" and r["score"] == 100
 
 
+
+def test_analyze_headers_flags_weak_directives():
+    result = headers.analyze_headers({
+        "Strict-Transport-Security": "max-age=300",
+        "Content-Security-Policy": "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        "X-Frame-Options": "ALLOWALL",
+        "X-Content-Type-Options": "nosniff",
+    })
+    weak = {(item["header"], item["status"]) for item in result["findings"]}
+    assert ("Strict-Transport-Security", "weak") in weak
+    assert ("Content-Security-Policy", "weak") in weak
+    assert ("X-Frame-Options", "weak") in weak
+
 def test_analyze_headers_leaks_and_http_skips_hsts():
     r = headers.analyze_headers({"Server": "Apache/2.4.1"}, is_https=False)
     assert any(f["status"] == "info-leak" for f in r["findings"])
