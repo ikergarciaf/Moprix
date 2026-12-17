@@ -167,7 +167,8 @@ python -m pytest -q
 
 Tests use local TCP, HTTP and TLS services and mocked DNS/HTTP responses. They do not require scanning public systems. CI covers Python 3.9–3.13 and Windows.
 
-Contribution guidance: [CONTRIBUTING.md](CONTRIBUTING.md).
+Contribution guidance: [English](CONTRIBUTING.md) · [Español](CONTRIBUTING.es.md).  
+Security policy: [English](SECURITY.md) · [Español](SECURITY.es.md).
 
 ## Author
 
