@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from reconkit import __version__, completions, headers, ports, report, subdomains, tls, ui
+from reconkit import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
 
 BANNER = r"""
   ____                      _  __ _ _
@@ -93,6 +93,7 @@ def run(args: argparse.Namespace,host: str) -> dict:
         if url:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
             sections["headers"]=headers.audit(url,verify_tls=not getattr(args,"insecure",False))
+            sections["fingerprint"]=fingerprint.analyze(url,verify_tls=not getattr(args,"insecure",False))
         elif cmd!="headers": skipped.append("headers: no web port detected")
     if cmd=="subdomains" or (cmd=="all" and args.include_subdomains):
         if is_ip(host):
