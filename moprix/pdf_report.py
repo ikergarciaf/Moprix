@@ -1,0 +1,256 @@
+"""Professional PDF assessment report generation."""
+from __future__ import annotations
+
+import io
+import unicodedata
+from datetime import datetime
+
+from reportlab.lib import colors
+from reportlab.lib.enums import TA_CENTER, TA_LEFT
+from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import mm
+from reportlab.platypus import (
+    SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle,
+    KeepTogether, HRFlowable,
+)
+from xml.sax.saxutils import escape
+
+
+NAVY = colors.HexColor("#101B2D")
+TEAL = colors.HexColor("#087E8B")
+PALE = colors.HexColor("#EAF1F7")
+MUTED = colors.HexColor("#526174")
+SEVERITY = {
+    "critical": colors.HexColor("#991B1B"),
+    "high": colors.HexColor("#B91C1C"),
+    "medium": colors.HexColor("#B45309"),
+    "low": colors.HexColor("#2563EB"),
+    "info": colors.HexColor("#475569"),
+}
+
+
+def _plain(value) -> str:
+    """Return safe text supported by the built-in PDF fonts."""
+    value = unicodedata.normalize("NFKD", str(value if value is not None else ""))
+    return value.encode("ascii", "replace").decode("ascii")
+
+
+def _p(value, style):
+    return Paragraph(escape(_plain(value)), style)
+
+
+def _collect(data: dict):
+    findings, passed, observations = [], [], []
+    headers = data.get("headers") or {}
+    if headers.get("error"):
+        observations.append(("HTTP audit unavailable", headers["error"]))
+    else:
+        for item in headers.get("findings", []):
+            findings.append({
+                "severity": item.get("severity", "info"),
+                "title": "{} ({})".format(item.get("header", "HTTP header"), item.get("status", "finding")),
+                "detail": item.get("detail", ""),
+                "recommendation": _header_recommendation(item),
+                "evidence": "URL: {}; HTTP status: {}".format(headers.get("url", "unknown"), headers.get("status", "unknown")),
+            })
+        passed.extend(headers.get("passed", []))
+        if headers.get("grade") is not None:
+            observations.append(("HTTP header score", "{}/100 (grade {}). Indicative score, not a complete security rating.".format(headers.get("score"), headers.get("grade"))))
+
+    tls = data.get("tls") or {}
+    if tls:
+        if tls.get("error"):
+            observations.append(("TLS inspection unavailable", tls["error"]))
+        else:
+            for item in tls.get("findings", []):
+                issue = item.get("issue", "TLS finding")
+                findings.append({
+                    "severity": item.get("severity", "info"),
+                    "title": issue,
+                    "detail": issue,
+                    "recommendation": _tls_recommendation(issue),
+                    "evidence": "Endpoint: {}:{}; protocol: {}; cipher: {}".format(
+                        tls.get("host", data.get("target", "unknown")), tls.get("port", 443),
+                        tls.get("protocol", "unknown"), tls.get("cipher", "unknown")),
+                })
+            if tls.get("trusted") is True:
+                passed.append("TLS certificate validated by the system trust store.")
+            if tls.get("days_left") is not None and tls.get("days_left") >= 15:
+                passed.append("TLS certificate is not expired and has at least 15 days remaining.")
+            if tls.get("protocol") and tls.get("protocol") not in ("SSLv2", "SSLv3", "TLSv1", "TLSv1.1"):
+                passed.append("The negotiated TLS protocol is not one of the legacy protocols flagged by MopriX.")
+            observations.append(("Negotiated TLS", "{} / {}".format(tls.get("protocol", "unknown"), tls.get("cipher", "unknown"))))
+
+    ports = data.get("ports") or {}
+    if ports.get("error"):
+        observations.append(("TCP scan incomplete", ports["error"]))
+    elif ports:
+        opened = ports.get("open_ports", [])
+        observations.append(("TCP ports", "{} open out of {} checked.".format(len(opened), ports.get("scanned", 0))))
+        for item in opened:
+            observations.append(("Open port {}".format(item.get("port")), "{}; {}".format(item.get("service", "unknown"), item.get("version") or "no version identified")))
+    fp = data.get("fingerprint") or {}
+    if fp.get("error"):
+        observations.append(("Technology fingerprinting unavailable", fp["error"]))
+    elif fp:
+        tech = fp.get("technologies", [])
+        observations.append(("Technology clues", ", ".join(x.get("name", "") for x in tech) if tech else "No signatures detected; this does not prove that no technologies are present."))
+    subs = data.get("subdomains") or {}
+    if subs:
+        if subs.get("wildcard_dns"):
+            observations.append(("Wildcard DNS", "Detected; subdomain results may include false positives."))
+        observations.append(("Subdomain discovery", "{} names tested; {} resolved.".format(subs.get("tested", 0), len(subs.get("found", [])))))
+    for skipped in data.get("skipped", []):
+        observations.append(("Module not run", skipped))
+    return findings, passed, observations
+
+
+def _header_recommendation(item: dict) -> str:
+    name = item.get("header", "")
+    mapping = {
+        "Strict-Transport-Security": "Serve the site over HTTPS and configure HSTS with an appropriate max-age. Consider includeSubDomains only after validating every subdomain.",
+        "Content-Security-Policy": "Define a restrictive Content-Security-Policy based on the resources the application actually needs. Avoid unsafe-inline and unsafe-eval where possible.",
+        "X-Frame-Options": "Set DENY or SAMEORIGIN, or use the CSP frame-ancestors directive with an explicit policy.",
+        "X-Content-Type-Options": "Set X-Content-Type-Options: nosniff.",
+        "Referrer-Policy": "Set a policy such as strict-origin-when-cross-origin or no-referrer according to application requirements.",
+        "Permissions-Policy": "Explicitly disable browser features the application does not use.",
+        "Server": "If operationally appropriate, minimise unnecessary server banner details; hiding them is defence-in-depth, not a substitute for patching.",
+        "X-Powered-By": "Remove unnecessary framework/runtime disclosure where practical and keep the underlying stack patched.",
+        "X-AspNet-Version": "Remove unnecessary framework version disclosure and keep the runtime supported and updated.",
+    }
+    return mapping.get(name, "Review the observed configuration and apply the vendor-recommended secure setting.")
+    
+
+def _tls_recommendation(issue: str) -> str:
+    low = issue.lower()
+    if "expired" in low or "expires" in low:
+        return "Renew the certificate before expiry and automate renewal monitoring."
+    if "self-signed" in low or "not trusted" in low:
+        return "Deploy a certificate issued by a trusted CA and verify the full certificate chain and hostname."
+    if "protocol" in low:
+        return "Disable legacy SSL/TLS protocol versions and retain currently supported TLS versions."
+    if "cipher" in low:
+        return "Disable weak cipher suites and prefer modern authenticated encryption suites."
+    return "Review the TLS configuration against current vendor and industry guidance."
+
+
+def render_pdf(data: dict) -> bytes:
+    """Build a shareable PDF report from collected MopriX evidence."""
+    findings, passed, observations = _collect(data)
+    buffer = io.BytesIO()
+    doc = SimpleDocTemplate(
+        buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
+        topMargin=22*mm, bottomMargin=20*mm,
+        title="MopriX security assessment - {}".format(_plain(data.get("target", "target"))),
+        author="MopriX",
+    )
+    base = getSampleStyleSheet()
+    styles = {
+        "cover": ParagraphStyle("MopriXCover", parent=base["Title"], fontName="Helvetica-Bold", fontSize=25, leading=30, textColor=NAVY, alignment=TA_LEFT, spaceAfter=5*mm),
+        "subtitle": ParagraphStyle("MopriXSubtitle", parent=base["Normal"], fontSize=11, leading=16, textColor=MUTED, spaceAfter=3*mm),
+        "h1": ParagraphStyle("MopriXH1", parent=base["Heading1"], fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=NAVY, spaceBefore=5*mm, spaceAfter=3*mm),
+        "h2": ParagraphStyle("MopriXH2", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=13, textColor=NAVY, spaceBefore=2*mm, spaceAfter=1*mm),
+        "body": ParagraphStyle("MopriXBody", parent=base["BodyText"], fontSize=8.5, leading=12, textColor=colors.HexColor("#243247"), spaceAfter=1.5*mm),
+        "small": ParagraphStyle("MopriXSmall", parent=base["BodyText"], fontSize=7.5, leading=10, textColor=MUTED),
+        "white": ParagraphStyle("MopriXWhite", parent=base["BodyText"], fontName="Helvetica-Bold", fontSize=8, textColor=colors.white, leading=10),
+        "center": ParagraphStyle("MopriXCenter", parent=base["BodyText"], alignment=TA_CENTER, fontSize=8, leading=10, textColor=NAVY),
+    }
+    generated = data.get("generated") or datetime.utcnow().isoformat(timespec="seconds") + "Z"
+    story = [
+        Paragraph("MopriX", styles["cover"]),
+        Paragraph("SECURITY ASSESSMENT REPORT", styles["subtitle"]),
+        HRFlowable(width="100%", thickness=2, color=TEAL, spaceAfter=5*mm),
+        Paragraph("Assessment target", styles["h2"]),
+        Paragraph(escape(_plain(data.get("target", "Unknown target"))), styles["h1"]),
+        Paragraph("Generated: {} &nbsp;&nbsp; | &nbsp;&nbsp; Tool version: {}".format(escape(_plain(generated)), escape(_plain(data.get("version", "unknown")))), styles["small"]),
+        Spacer(1, 5*mm),
+    ]
+
+    counts = {level: sum(1 for item in findings if item["severity"] == level) for level in ("critical", "high", "medium", "low")}
+    info_count = sum(1 for item in findings if item["severity"] not in counts)
+    summary = [
+        [Paragraph("CRITICAL", styles["white"]), Paragraph("HIGH", styles["white"]), Paragraph("MEDIUM", styles["white"]), Paragraph("LOW", styles["white"]), Paragraph("PASSED", styles["white"])],
+        [Paragraph(str(counts["critical"]), styles["center"]), Paragraph(str(counts["high"]), styles["center"]), Paragraph(str(counts["medium"]), styles["center"]), Paragraph(str(counts["low"]), styles["center"]), Paragraph(str(len(passed)), styles["center"])],
+    ]
+    table = Table(summary, colWidths=[33*mm]*5, rowHeights=[8*mm, 11*mm])
+    table.setStyle(TableStyle([
+        ("BACKGROUND", (0,0), (-1,0), NAVY), ("BACKGROUND", (0,1), (-1,1), PALE),
+        ("BOX", (0,0), (-1,-1), .5, colors.HexColor("#CBD5E1")),
+        ("INNERGRID", (0,0), (-1,-1), .35, colors.HexColor("#CBD5E1")),
+        ("VALIGN", (0,0), (-1,-1), "MIDDLE"),
+        ("ALIGN", (0,0), (-1,-1), "CENTER"),
+    ]))
+    story += [table, Spacer(1, 2*mm), Paragraph("{} findings ({} informational/other) and {} successful checks recorded.".format(len(findings), info_count, len(passed)), styles["small"])]
+
+    story += [Paragraph("1. Executive summary", styles["h1"])]
+    if findings:
+        highest = max(findings, key=lambda x: {"critical":4,"high":3,"medium":2,"low":1}.get(x["severity"],0))
+        story.append(_p("The highest recorded finding severity is {}. Review the findings and validate each item manually before making remediation decisions.".format(highest["severity"].upper()), styles["body"]))
+    else:
+        story.append(_p("No findings were generated by the checks that ran. This is not proof that the target is secure; the assessment is limited to the modules and evidence listed in this report.", styles["body"]))
+    story.append(_p("This report documents externally observable reconnaissance results. It is not a penetration test certification, exhaustive vulnerability assessment, or guarantee of security.", styles["body"]))
+
+    story.append(Paragraph("2. Findings and remediation", styles["h1"]))
+    if not findings:
+        story.append(_p("No findings were recorded by the executed checks.", styles["body"]))
+    for index, item in enumerate(findings, 1):
+        sev = item["severity"].upper()
+        color = SEVERITY.get(item["severity"], SEVERITY["info"])
+        block = [
+            Paragraph("{} · {}".format(index, escape(_plain(item["title"]))), styles["h2"]),
+            Paragraph("<font color='{}'><b>{}</b></font>".format(color.hexval(), escape(sev)), styles["body"]),
+            _p(item["detail"], styles["body"]),
+            Paragraph("<b>Evidence:</b> " + escape(_plain(item["evidence"])), styles["body"]),
+            Paragraph("<b>Recommended action:</b> " + escape(_plain(item["recommendation"])), styles["body"]),
+            HRFlowable(width="100%", thickness=.4, color=colors.HexColor("#D7E0EA"), spaceBefore=1*mm, spaceAfter=2*mm),
+        ]
+        story.append(KeepTogether(block))
+
+    story.append(Paragraph("3. Successful checks", styles["h1"]))
+    if passed:
+        story.extend([_p("PASS - " + item, styles["body"]) for item in passed])
+    else:
+        story.append(_p("No explicit positive checks were recorded by the executed modules.", styles["body"]))
+
+    story.append(Paragraph("4. Technical observations", styles["h1"]))
+    if observations:
+        rows = [[Paragraph("Area", styles["white"]), Paragraph("Observation", styles["white"])]]
+        rows.extend([[ _p(name, styles["body"]), _p(value, styles["body"]) ] for name, value in observations])
+        obs_table = Table(rows, colWidths=[42*mm, 123*mm], repeatRows=1, hAlign="LEFT")
+        obs_table.setStyle(TableStyle([
+            ("BACKGROUND", (0,0), (-1,0), NAVY), ("BACKGROUND", (0,1), (-1,-1), colors.white),
+            ("GRID", (0,0), (-1,-1), .35, colors.HexColor("#CBD5E1")),
+            ("VALIGN", (0,0), (-1,-1), "TOP"), ("LEFTPADDING", (0,0), (-1,-1), 6),
+            ("RIGHTPADDING", (0,0), (-1,-1), 6), ("TOPPADDING", (0,0), (-1,-1), 5),
+            ("BOTTOMPADDING", (0,0), (-1,-1), 5),
+        ]))
+        story.append(obs_table)
+    else:
+        story.append(_p("No additional technical observations were recorded.", styles["body"]))
+
+    story += [
+        Paragraph("5. Scope, limitations and interpretation", styles["h1"]),
+        _p("Only the modules shown in this report were executed. Modules marked as not run or unavailable were not assessed. Open ports are exposure observations, not vulnerabilities by themselves. Service banners and technology fingerprints are clues and may be incomplete or inaccurate. HTTP header grades are indicative. TLS inspection reports the negotiated protocol and does not enumerate every protocol version supported by the endpoint.", styles["body"]),
+        _p("MopriX does not exploit vulnerabilities, perform credential attacks, validate CVEs, or execute intrusive application tests. Findings should be manually verified and prioritised in the context of the application, business impact and authorised scope.", styles["body"]),
+        Spacer(1, 3*mm),
+        HRFlowable(width="100%", thickness=1, color=TEAL),
+        Paragraph("Generated by MopriX · Authorized security reconnaissance", styles["small"]),
+    ]
+
+    def page(canvas, document):
+        canvas.saveState()
+        width, height = A4
+        if document.page > 1:
+            canvas.setStrokeColor(colors.HexColor("#D7E0EA"))
+            canvas.line(18*mm, height-14*mm, width-18*mm, height-14*mm)
+            canvas.setFont("Helvetica-Bold", 8)
+            canvas.setFillColor(NAVY)
+            canvas.drawString(18*mm, height-11*mm, "MOPRIX | SECURITY ASSESSMENT")
+            canvas.setFont("Helvetica", 7)
+            canvas.setFillColor(MUTED)
+            canvas.drawRightString(width-18*mm, 11*mm, "Page {}".format(document.page))
+        canvas.restoreState()
+
+    doc.build(story, onFirstPage=page, onLaterPages=page)
+    return buffer.getvalue()
