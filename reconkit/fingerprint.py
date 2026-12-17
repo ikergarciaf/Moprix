@@ -55,7 +55,7 @@ def analyze(url: str, timeout: float=5.0, verify_tls: bool=True) -> dict:
         (r"django","Django","Response header or HTML"),
         (r"Joomla!","Joomla","HTML generator"),
     ]
-    haystack=body+"\\n"+"\\n".join(f"{k}: {v}" for k,v in headers.items())
+    haystack=body+"\n"+"\n".join(f"{k}: {v}" for k,v in headers.items())
     for pattern,name,source in signatures:
         match=re.search(pattern,haystack,re.I)
         if match: add(name,source,match.group(0))
