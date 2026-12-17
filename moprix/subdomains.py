@@ -41,7 +41,7 @@ def enumerate_subdomains(domain: str, words: list[str] | None = None,
     names = [f"{w}.{domain}" for w in words]
 
     # Wildcard DNS detection: a random label resolving means every name "exists".
-    wildcard = resolve(f"reconza-nonexistent-9f3a1c.{domain}")
+    wildcard = resolve(f"moprix-nonexistent-9f3a1c.{domain}")
 
     resolved: dict[str, list[str]] = {}
     pool = ThreadPoolExecutor(max_workers=max(1, min(threads, len(names) or 1, 100)))

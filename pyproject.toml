@@ -32,10 +32,11 @@ dev = ["pytest"]
 moprix = "moprix.cli:main"
 
 [tool.setuptools]
-packages = ["moprix"]
+packages = ["moprix", "moprix.data"]
 
 [tool.setuptools.package-data]
 moprix = ["data/*.txt"]
+"moprix.data" = ["*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
