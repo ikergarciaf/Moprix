@@ -156,7 +156,7 @@ The HTML report is a self-contained document designed to share assessment observ
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
 - Reconza does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
 
-See the [architecture and design notes](docs/ARCHITECTURE.md) for module boundaries, implementation decisions and known limitations.
+See the [architecture and design notes](docs/ARCHITECTURE.md) · [arquitectura en español](docs/ARQUITECTURA.md) for module boundaries, implementation decisions and known limitations.
 
 ## Development
 
