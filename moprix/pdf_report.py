@@ -79,7 +79,7 @@ def _collect(data: dict):
             if tls.get("days_left") is not None and tls.get("days_left") >= 15:
                 passed.append("TLS certificate is not expired and has at least 15 days remaining.")
             if tls.get("protocol") and tls.get("protocol") not in ("SSLv2", "SSLv3", "TLSv1", "TLSv1.1"):
-                passed.append("The negotiated TLS protocol is not one of the legacy protocols flagged by MopriX.")
+                passed.append("The negotiated TLS protocol is not one of the legacy protocols flagged by moprix.")
             observations.append(("Negotiated TLS", "{} / {}".format(tls.get("protocol", "unknown"), tls.get("cipher", "unknown"))))
 
     ports = data.get("ports") or {}
@@ -136,29 +136,29 @@ def _tls_recommendation(issue: str) -> str:
 
 
 def render_pdf(data: dict) -> bytes:
-    """Build a shareable PDF report from collected MopriX evidence."""
+    """Build a shareable PDF report from collected moprix evidence."""
     findings, passed, observations = _collect(data)
     buffer = io.BytesIO()
     doc = SimpleDocTemplate(
         buffer, pagesize=A4, rightMargin=18*mm, leftMargin=18*mm,
         topMargin=22*mm, bottomMargin=20*mm,
-        title="MopriX security assessment - {}".format(_plain(data.get("target", "target"))),
-        author="MopriX",
+        title="moprix security assessment - {}".format(_plain(data.get("target", "target"))),
+        author="moprix",
     )
     base = getSampleStyleSheet()
     styles = {
-        "cover": ParagraphStyle("MopriXCover", parent=base["Title"], fontName="Helvetica-Bold", fontSize=25, leading=30, textColor=NAVY, alignment=TA_LEFT, spaceAfter=5*mm),
-        "subtitle": ParagraphStyle("MopriXSubtitle", parent=base["Normal"], fontSize=11, leading=16, textColor=MUTED, spaceAfter=3*mm),
-        "h1": ParagraphStyle("MopriXH1", parent=base["Heading1"], fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=NAVY, spaceBefore=5*mm, spaceAfter=3*mm),
-        "h2": ParagraphStyle("MopriXH2", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=13, textColor=NAVY, spaceBefore=2*mm, spaceAfter=1*mm),
-        "body": ParagraphStyle("MopriXBody", parent=base["BodyText"], fontSize=8.5, leading=12, textColor=colors.HexColor("#243247"), spaceAfter=1.5*mm),
-        "small": ParagraphStyle("MopriXSmall", parent=base["BodyText"], fontSize=7.5, leading=10, textColor=MUTED),
-        "white": ParagraphStyle("MopriXWhite", parent=base["BodyText"], fontName="Helvetica-Bold", fontSize=8, textColor=colors.white, leading=10),
-        "center": ParagraphStyle("MopriXCenter", parent=base["BodyText"], alignment=TA_CENTER, fontSize=8, leading=10, textColor=NAVY),
+        "cover": ParagraphStyle("moprixCover", parent=base["Title"], fontName="Helvetica-Bold", fontSize=25, leading=30, textColor=NAVY, alignment=TA_LEFT, spaceAfter=5*mm),
+        "subtitle": ParagraphStyle("moprixSubtitle", parent=base["Normal"], fontSize=11, leading=16, textColor=MUTED, spaceAfter=3*mm),
+        "h1": ParagraphStyle("moprixH1", parent=base["Heading1"], fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=NAVY, spaceBefore=5*mm, spaceAfter=3*mm),
+        "h2": ParagraphStyle("moprixH2", parent=base["Heading2"], fontName="Helvetica-Bold", fontSize=10, leading=13, textColor=NAVY, spaceBefore=2*mm, spaceAfter=1*mm),
+        "body": ParagraphStyle("moprixBody", parent=base["BodyText"], fontSize=8.5, leading=12, textColor=colors.HexColor("#243247"), spaceAfter=1.5*mm),
+        "small": ParagraphStyle("moprixSmall", parent=base["BodyText"], fontSize=7.5, leading=10, textColor=MUTED),
+        "white": ParagraphStyle("moprixWhite", parent=base["BodyText"], fontName="Helvetica-Bold", fontSize=8, textColor=colors.white, leading=10),
+        "center": ParagraphStyle("moprixCenter", parent=base["BodyText"], alignment=TA_CENTER, fontSize=8, leading=10, textColor=NAVY),
     }
     generated = data.get("generated") or datetime.utcnow().isoformat(timespec="seconds") + "Z"
     story = [
-        Paragraph("MopriX", styles["cover"]),
+        Paragraph("moprix", styles["cover"]),
         Paragraph("SECURITY ASSESSMENT REPORT", styles["subtitle"]),
         HRFlowable(width="100%", thickness=2, color=TEAL, spaceAfter=5*mm),
         Paragraph("Assessment target", styles["h2"]),
@@ -232,10 +232,10 @@ def render_pdf(data: dict) -> bytes:
     story += [
         Paragraph("5. Scope, limitations and interpretation", styles["h1"]),
         _p("Only the modules shown in this report were executed. Modules marked as not run or unavailable were not assessed. Open ports are exposure observations, not vulnerabilities by themselves. Service banners and technology fingerprints are clues and may be incomplete or inaccurate. HTTP header grades are indicative. TLS inspection reports the negotiated protocol and does not enumerate every protocol version supported by the endpoint.", styles["body"]),
-        _p("MopriX does not exploit vulnerabilities, perform credential attacks, validate CVEs, or execute intrusive application tests. Findings should be manually verified and prioritised in the context of the application, business impact and authorised scope.", styles["body"]),
+        _p("moprix does not exploit vulnerabilities, perform credential attacks, validate CVEs, or execute intrusive application tests. Findings should be manually verified and prioritised in the context of the application, business impact and authorised scope.", styles["body"]),
         Spacer(1, 3*mm),
         HRFlowable(width="100%", thickness=1, color=TEAL),
-        Paragraph("Generated by MopriX · Authorized security reconnaissance", styles["small"]),
+        Paragraph("Generated by moprix · Authorized security reconnaissance", styles["small"]),
     ]
 
     def page(canvas, document):
@@ -246,7 +246,7 @@ def render_pdf(data: dict) -> bytes:
             canvas.line(18*mm, height-14*mm, width-18*mm, height-14*mm)
             canvas.setFont("Helvetica-Bold", 8)
             canvas.setFillColor(NAVY)
-            canvas.drawString(18*mm, height-11*mm, "MOPRIX | SECURITY ASSESSMENT")
+            canvas.drawString(18*mm, height-11*mm, "moprix | SECURITY ASSESSMENT")
             canvas.setFont("Helvetica", 7)
             canvas.setFillColor(MUTED)
             canvas.drawRightString(width-18*mm, 11*mm, "Page {}".format(document.page))

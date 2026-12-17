@@ -361,8 +361,8 @@ def test_fingerprint_detects_common_signatures(monkeypatch):
 def test_fingerprint_html_is_bounded():
     from moprix.fingerprint import _TitleParser
     parser = _TitleParser()
-    parser.feed("<title>MopriX</title>")
-    assert "".join(parser.parts) == "MopriX"
+    parser.feed("<title>moprix</title>")
+    assert "".join(parser.parts) == "moprix"
 
 # ---------- cli helpers ----------
 

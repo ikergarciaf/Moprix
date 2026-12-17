@@ -1,7 +1,7 @@
-# MopriX
+# moprix
 
 <p align="center">
-  <img src="docs/logo.svg" alt="MopriX — authorized network reconnaissance" width="760">
+  <img src="docs/logo.svg" alt="moprix — authorized network reconnaissance" width="760">
 </p>
 
 <p align="center">
@@ -13,12 +13,12 @@
 
 **English** · [Español](README.es.md) · [User guide](docs/USER_GUIDE.md) · [Guía de uso](docs/GUIA_USUARIO.md)
 
-MopriX is a lightweight command-line toolkit for the initial reconnaissance stage of an **authorized** security assessment. It helps map exposed TCP services, inspect web security headers, identify response-based technology clues, review TLS certificates and optionally discover subdomains.
+moprix is a lightweight command-line toolkit for the initial reconnaissance stage of an **authorized** security assessment. It helps map exposed TCP services, inspect web security headers, identify response-based technology clues, review TLS certificates and optionally discover subdomains.
 
 It is built in Python. Network reconnaissance uses the standard library; ReportLab is installed as a runtime dependency to generate PDF deliverables.
 
 > [!IMPORTANT]
-> Use MopriX only against systems you own or have explicit permission to assess. Every scan requires `--i-have-permission`; interactive mode asks for an explicit confirmation. You are responsible for defining and respecting the authorized scope.
+> Use moprix only against systems you own or have explicit permission to assess. Every scan requires `--i-have-permission`; interactive mode asks for an explicit confirmation. You are responsible for defining and respecting the authorized scope.
 
 ## At a glance
 
@@ -32,7 +32,7 @@ It is built in Python. Network reconnaissance uses the standard library; ReportL
 | DNS discovery | Optional wordlist-based subdomain discovery with basic wildcard filtering |
 | Reporting | Professional PDF, standalone HTML, JSON and Markdown reports |
 
-MopriX is an initial reconnaissance tool — **not** an exploit framework, vulnerability scanner, or replacement for Nmap.
+moprix is an initial reconnaissance tool — **not** an exploit framework, vulnerability scanner, or replacement for Nmap.
 
 ## Installation
 
@@ -75,11 +75,11 @@ pipx install git+https://github.com/ikergarciaf/moprix.git
 
 ## Usage
 
-MopriX provides three ways to work, depending on how much control you need.
+moprix provides three ways to work, depending on how much control you need.
 
 ### 1. Direct mode — fastest start
 
-Pass a domain, IP address or URL. MopriX automatically selects the quick profile:
+Pass a domain, IP address or URL. moprix automatically selects the quick profile:
 
 ```bash
 moprix example.com --i-have-permission
@@ -148,13 +148,13 @@ The PDF report is the recommended deliverable for sharing: it includes an execut
 
 ## Interpretation and safety limits
 
-- MopriX uses TCP connect scanning; it is not a SYN scanner.
+- moprix uses TCP connect scanning; it is not a SYN scanner.
 - Active plaintext HTTP probes are restricted to common HTTP ports. TLS endpoints are inspected using TLS-aware clients.
 - Banners and technology signatures are clues, not proof. They can be hidden, incomplete or spoofed.
 - Header grades are indicative; they are not a complete security rating.
 - TLS output reports the negotiated protocol, not every protocol version the server may support.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
-- MopriX does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
+- moprix does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
 
 See the [architecture and design notes](docs/ARCHITECTURE.md) · [arquitectura en español](docs/ARQUITECTURA.md) for module boundaries, implementation decisions and known limitations.
 

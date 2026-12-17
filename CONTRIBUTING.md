@@ -1,6 +1,6 @@
-# Contributing to MopriX
+# Contributing to moprix
 
-Thanks for taking an interest in MopriX.
+Thanks for taking an interest in moprix.
 
 ## Development setup
 

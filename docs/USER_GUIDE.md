@@ -1,6 +1,6 @@
-# MopriX user guide
+# moprix user guide
 
-MopriX is a lightweight command-line toolkit for the initial reconnaissance stage of an authorized security assessment. It collects observations; it does not exploit vulnerabilities or certify that a system is secure.
+moprix is a lightweight command-line toolkit for the initial reconnaissance stage of an authorized security assessment. It collects observations; it does not exploit vulnerabilities or certify that a system is secure.
 
 ## Requirements
 
@@ -82,6 +82,6 @@ Use `-o` to write a report. Supported extensions are `.pdf`, `.html`, `.json` an
 - Header grades are indicative and are not a complete application security rating.
 - TLS output reports the negotiated protocol, not every protocol version the server might support.
 - Subdomain wordlist discovery sends DNS queries and should only be used within the authorized scope.
-- MopriX does not perform exploitation, credential attacks, CVE validation or intrusive vulnerability testing.
+- moprix does not perform exploitation, credential attacks, CVE validation or intrusive vulnerability testing.
 
 Always validate observations manually and keep written authorization and scope boundaries for every engagement.

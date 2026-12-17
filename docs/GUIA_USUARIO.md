@@ -1,6 +1,6 @@
-# Guía de uso de MopriX
+# Guía de uso de moprix
 
-MopriX es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones; no explota vulnerabilidades ni certifica que un sistema sea seguro.
+moprix es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones; no explota vulnerabilidades ni certifica que un sistema sea seguro.
 
 ## Requisitos
 
@@ -82,6 +82,6 @@ Utiliza `-o` para guardar un informe. Se admiten las extensiones `.pdf`, `.html`
 - Las calificaciones de cabeceras son orientativas y no constituyen una auditoría completa de seguridad de aplicaciones.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios mediante wordlist genera consultas DNS y debe limitarse al alcance autorizado.
-- MopriX no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
+- moprix no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
 
 Verifica manualmente las observaciones y conserva la autorización escrita y los límites de alcance de cada auditoría.
