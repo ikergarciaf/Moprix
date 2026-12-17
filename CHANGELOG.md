@@ -9,8 +9,8 @@
 
 ## 0.5.0
 
-- Rebranded the project as MopriX and renamed the Python package and command to `moprix`.
-- Replaced the terminal artwork with a compact, high-contrast text banner that keeps MOPRIX readable in Windows, Linux and macOS terminals.
+- Rebranded the project as moprix and renamed the Python package and command to `moprix`.
+- Replaced the terminal artwork with a compact, high-contrast text banner that keeps moprix readable in Windows, Linux and macOS terminals.
 - Added a plain-text banner reference under `docs/banner.txt` and aligned the man page, completions, Docker image, documentation and CI with the new identity.
 - Kept the standard-library-only runtime and the explicit authorization gate.
 
