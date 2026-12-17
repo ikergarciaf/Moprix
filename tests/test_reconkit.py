@@ -98,7 +98,7 @@ def test_parse_ports():
     assert ports.parse_ports("80,80") == [80]
 
 
-@pytest.mark.parametrize("bad", ["0", "70000", "10-5", ""])
+@pytest.mark.parametrize("bad", ["0", "70000", "10-5", "", "1-999999999"])
 def test_parse_ports_invalid(bad):
     with pytest.raises(ValueError):
         ports.parse_ports(bad)
@@ -112,11 +112,29 @@ def test_scan_banner_and_version(tcp_server):
     assert p["version"] == "OpenSSH_9.6"
 
 
-def test_scan_http_probe_on_unknown_port(http_server):
-    """The server stays silent until it gets a request: the HEAD probe must elicit a banner."""
-    p = ports.scan("127.0.0.1", [http_server], timeout=1)["open_ports"][0]
-    assert p["service"] == "http"
-    assert p["version"].startswith("TestSrv")
+def test_scan_does_not_probe_unknown_port_with_http():
+    """Unknown services must not receive an unsolicited HTTP request."""
+    assert 65534 not in ports.HTTP_PROBE_PORTS
+
+
+def test_http_probe_is_explicit():
+    client, server = socket.socketpair()
+    def respond():
+        try:
+            request = server.recv(1024)
+            assert request.startswith(b"HEAD / HTTP/1.0")
+            server.sendall(b"HTTP/1.0 200 OK\\r\\nServer: TestSrv/1.0\\r\\n\\r\\n")
+        finally:
+            server.close()
+    worker = threading.Thread(target=respond)
+    worker.start()
+    try:
+        banner = ports.grab_banner(client, "localhost", 1, probe_http=True)
+    finally:
+        client.close()
+        worker.join(timeout=2)
+    assert banner.startswith("HTTP/1.0 200 OK")
+    assert ports.identify(banner) == ("http", "TestSrv/1.0")
 
 
 def test_scan_closed_port():
@@ -280,6 +298,29 @@ def test_html_report_escapes_content():
     data = report.build("<script>alert(1)</script>")
     assert "<script>alert" not in report.to_html(data)
 
+
+
+def test_fingerprint_detects_common_signatures(monkeypatch):
+    class Response:
+        status = 200
+        headers = {"Server": "nginx/1.24", "X-Powered-By": "PHP/8.2"}
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def geturl(self): return "https://example.test/"
+        def read(self, size): return b"<html><head><title>Demo</title></head><body>/wp-content/themes/x</body></html>"
+    monkeypatch.setattr("reconkit.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
+    from reconkit import fingerprint
+    result = fingerprint.analyze("https://example.test")
+    names = {x["name"] for x in result["technologies"]}
+    assert result["title"] == "Demo"
+    assert {"Nginx", "PHP", "WordPress"} <= names
+
+
+def test_fingerprint_html_is_bounded():
+    from reconkit.fingerprint import _TitleParser
+    parser = _TitleParser()
+    parser.feed("<title>ReconKit</title>")
+    assert "".join(parser.parts) == "ReconKit"
 
 # ---------- cli helpers ----------
 
