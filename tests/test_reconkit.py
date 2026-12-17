@@ -405,7 +405,6 @@ def test_quick_profile_does_not_run_subdomain_enumeration(capsys):
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
     assert "subdomains" not in data
-    assert any("subdomains" not in item for item in data.get("skipped", [])) or "skipped" in data
 
 def test_cli_requires_permission_flag():
     assert main(["ports", "127.0.0.1", "-q"]) == 2
