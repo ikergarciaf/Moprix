@@ -5,7 +5,8 @@
 - Added three usage modes: direct target shortcut, interactive menu and advanced subcommands.
 - Added a quick reconnaissance profile; subdomain enumeration is now opt-in for full scans.
 - Improved TCP port range validation and IPv4/IPv6 address resolution.
-- Restricted active HTTP banner probes to a documented set of common web ports.
+- Restricted plaintext HTTP banner probes to common HTTP ports; TLS ports use TLS-aware clients.
+- Capped TCP and DNS worker pools to keep resource use predictable.
 - Added response-based web technology fingerprinting from response headers and bounded HTML content.
 - Rebuilt HTML reports as standalone, responsive assessment reports with structured sections and escaped output.
 - Expanded HTTP header checks to flag weak HSTS, CSP and framing directives.
