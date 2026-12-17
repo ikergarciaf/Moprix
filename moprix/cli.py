@@ -25,7 +25,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub=p.add_subparsers(dest="command",required=True)
     def common(sp):
         sp.add_argument("target",help="Domain, IP or URL")
-        sp.add_argument("-o","--output",help="Write report (.json, .md or .html)")
+        sp.add_argument("-o","--output",help="Write report (.pdf, .html, .json or .md)")
         sp.add_argument("--json",action="store_true",help="Print JSON to stdout")
         sp.add_argument("-q","--quiet",action="store_true",help="Suppress banner and status messages")
         sp.add_argument("--no-color",action="store_true",help="Disable colored output")
@@ -56,7 +56,7 @@ def build_parser() -> argparse.ArgumentParser:
 def write_output(data: dict,path: str) -> None:
     ext=Path(path).suffix.lower()
     renderers={".json":report.to_json,".md":report.to_markdown,".html":report.to_html,".pdf":__import__("moprix.pdf_report",fromlist=["render_pdf"]).render_pdf}
-    if ext not in renderers: raise ValueError("Output file must end in .json, .md or .html")
+    if ext not in renderers: raise ValueError("Output file must end in .pdf, .html, .json or .md")
     out=Path(path); out.parent.mkdir(parents=True,exist_ok=True)
     rendered=renderers[ext](data)
     if ext==".pdf": out.write_bytes(rendered)
