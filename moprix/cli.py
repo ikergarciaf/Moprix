@@ -55,10 +55,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 def write_output(data: dict,path: str) -> None:
     ext=Path(path).suffix.lower()
-    renderers={".json":report.to_json,".md":report.to_markdown,".html":report.to_html}
+    renderers={".json":report.to_json,".md":report.to_markdown,".html":report.to_html,".pdf":__import__("moprix.pdf_report",fromlist=["render_pdf"]).render_pdf}
     if ext not in renderers: raise ValueError("Output file must end in .json, .md or .html")
     out=Path(path); out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(renderers[ext](data),encoding="utf-8")
+    rendered=renderers[ext](data)
+    if ext==".pdf": out.write_bytes(rendered)
+    else: out.write_text(rendered,encoding="utf-8")
 
 def pick_web_url(host: str,open_ports: list[dict]) -> str | None:
     numbers={p["port"] for p in open_ports}
@@ -142,7 +144,7 @@ def main(argv: list[str] | None=None) -> int:
         ui.warn("Add --i-have-permission to confirm you are authorized to test this target."); return 2
     try:
         host=normalize_target(args.target)
-        if args.output and Path(args.output).suffix.lower() not in (".json",".md",".html"):
+        if args.output and Path(args.output).suffix.lower() not in (".json",".md",".html",".pdf"):
             raise ValueError("Output file must end in .json, .md or .html")
         if getattr(args,"timeout",1.0)<=0: raise ValueError("Timeout must be greater than zero")
         sections=run(args,host)
