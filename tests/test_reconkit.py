@@ -98,7 +98,7 @@ def test_parse_ports():
     assert ports.parse_ports("80,80") == [80]
 
 
-@pytest.mark.parametrize("bad", ["0", "70000", "10-5", ""])
+@pytest.mark.parametrize("bad", ["0", "70000", "10-5", "", "1-999999999"])
 def test_parse_ports_invalid(bad):
     with pytest.raises(ValueError):
         ports.parse_ports(bad)
@@ -112,11 +112,58 @@ def test_scan_banner_and_version(tcp_server):
     assert p["version"] == "OpenSSH_9.6"
 
 
-def test_scan_http_probe_on_unknown_port(http_server):
-    """The server stays silent until it gets a request: the HEAD probe must elicit a banner."""
-    p = ports.scan("127.0.0.1", [http_server], timeout=1)["open_ports"][0]
-    assert p["service"] == "http"
-    assert p["version"].startswith("TestSrv")
+def test_scan_does_not_probe_unknown_port_with_http():
+    """Unknown services must not receive an unsolicited HTTP request."""
+    assert 65534 not in ports.HTTP_PROBE_PORTS
+    assert 443 not in ports.HTTP_PROBE_PORTS
+    assert 8443 not in ports.HTTP_PROBE_PORTS
+    assert 5001 not in ports.HTTP_PROBE_PORTS
+    assert 7001 not in ports.HTTP_PROBE_PORTS
+    assert 9000 not in ports.HTTP_PROBE_PORTS
+
+
+def test_http_probe_is_explicit():
+    client, server = socket.socketpair()
+    def respond():
+        try:
+            request = server.recv(1024)
+            assert request.startswith(b"HEAD / HTTP/1.0")
+            server.sendall(b"HTTP/1.0 200 OK\r\nServer: TestSrv/1.0\r\n\r\n")
+        finally:
+            server.close()
+    worker = threading.Thread(target=respond)
+    worker.start()
+    try:
+        banner = ports.grab_banner(client, "localhost", 1, probe_http=True)
+    finally:
+        client.close()
+        worker.join(timeout=2)
+    assert banner.startswith("HTTP/1.0 200 OK")
+    assert ports.identify(banner) == ("http", "TestSrv/1.0")
+
+
+
+def test_scan_ipv6_loopback():
+    try:
+        server = socket.socket(socket.AF_INET6, socket.SOCK_STREAM)
+        server.bind(("::1", 0))
+        server.listen(1)
+    except OSError:
+        pytest.skip("IPv6 loopback is not available")
+    port = server.getsockname()[1]
+    def serve():
+        try:
+            conn, _ = server.accept()
+            with conn:
+                conn.sendall(b"SSH-2.0-OpenSSH_9.6\r\n")
+        finally:
+            server.close()
+    worker = threading.Thread(target=serve, daemon=True)
+    worker.start()
+    result = ports.scan("::1", [port], timeout=1)
+    worker.join(timeout=2)
+    assert result["ip"] == "::1"
+    assert result["open_ports"][0]["service"] == "ssh"
 
 
 def test_scan_closed_port():
@@ -172,6 +219,19 @@ def test_analyze_headers_good():
     r = headers.analyze_headers(good)
     assert r["grade"] == "A" and r["score"] == 100
 
+
+
+def test_analyze_headers_flags_weak_directives():
+    result = headers.analyze_headers({
+        "Strict-Transport-Security": "max-age=300",
+        "Content-Security-Policy": "default-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+        "X-Frame-Options": "ALLOWALL",
+        "X-Content-Type-Options": "nosniff",
+    })
+    weak = {(item["header"], item["status"]) for item in result["findings"]}
+    assert ("Strict-Transport-Security", "weak") in weak
+    assert ("Content-Security-Policy", "weak") in weak
+    assert ("X-Frame-Options", "weak") in weak
 
 def test_analyze_headers_leaks_and_http_skips_hsts():
     r = headers.analyze_headers({"Server": "Apache/2.4.1"}, is_https=False)
@@ -281,6 +341,29 @@ def test_html_report_escapes_content():
     assert "<script>alert" not in report.to_html(data)
 
 
+
+def test_fingerprint_detects_common_signatures(monkeypatch):
+    class Response:
+        status = 200
+        headers = {"Server": "nginx/1.24", "X-Powered-By": "PHP/8.2"}
+        def __enter__(self): return self
+        def __exit__(self, *args): pass
+        def geturl(self): return "https://example.test/"
+        def read(self, size): return b"<html><head><title>Demo</title></head><body>/wp-content/themes/x</body></html>"
+    monkeypatch.setattr("reconkit.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
+    from reconkit import fingerprint
+    result = fingerprint.analyze("https://example.test")
+    names = {x["name"] for x in result["technologies"]}
+    assert result["title"] == "Demo"
+    assert {"Nginx", "PHP", "WordPress"} <= names
+
+
+def test_fingerprint_html_is_bounded():
+    from reconkit.fingerprint import _TitleParser
+    parser = _TitleParser()
+    parser.feed("<title>ReconKit</title>")
+    assert "".join(parser.parts) == "ReconKit"
+
 # ---------- cli helpers ----------
 
 @pytest.mark.parametrize("raw,host", [
@@ -308,6 +391,7 @@ def _op(*nums, http=()):
 
 
 def test_pick_web_url():
+    assert pick_web_url("::1", _op(443)) == "https://[::1]"
     assert pick_web_url("h", _op(80, 443)) == "https://h"
     assert pick_web_url("h", _op(80)) == "http://h"
     assert pick_web_url("h", _op(8080)) == "http://h:8080"
@@ -318,7 +402,8 @@ def test_pick_web_url_uses_detected_http_on_odd_port():
     assert pick_web_url("h", _op(22, 9000, http=(9000,))) == "http://h:9000"
 
 
-def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys):
+def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys, monkeypatch):
+    monkeypatch.setattr(ports, "HTTP_PROBE_PORTS", ports.HTTP_PROBE_PORTS | {http_server})
     rc = main(["all", "127.0.0.1", "-p", str(http_server), "--json", "-q", "--i-have-permission"])
     assert rc == 0
     data = json.loads(capsys.readouterr().out)
@@ -326,6 +411,18 @@ def test_cli_all_audits_http_on_nonstandard_port(http_server, capsys):
 
 
 # ---------- cli end-to-end ----------
+
+
+def test_bare_target_uses_quick_profile_and_requires_authorization(capsys):
+    assert main(["127.0.0.1", "-p", "1", "-q"]) == 2
+    assert "authorized" in capsys.readouterr().err.lower()
+
+
+def test_quick_profile_does_not_run_subdomain_enumeration(capsys):
+    rc = main(["quick", "127.0.0.1", "-p", "1", "--json", "-q", "--i-have-permission"])
+    assert rc == 0
+    data = json.loads(capsys.readouterr().out)
+    assert "subdomains" not in data
 
 def test_cli_requires_permission_flag():
     assert main(["ports", "127.0.0.1", "-q"]) == 2

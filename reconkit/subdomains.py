@@ -44,7 +44,7 @@ def enumerate_subdomains(domain: str, words: list[str] | None = None,
     wildcard = resolve(f"reconkit-nonexistent-9f3a1c.{domain}")
 
     resolved: dict[str, list[str]] = {}
-    pool = ThreadPoolExecutor(max_workers=max(1, min(threads, len(names) or 1)))
+    pool = ThreadPoolExecutor(max_workers=max(1, min(threads, len(names) or 1, 100)))
     try:
         futures = {pool.submit(resolve, n): n for n in names}
         for done, fut in enumerate(as_completed(futures), 1):
