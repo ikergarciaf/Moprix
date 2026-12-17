@@ -1,4 +1,4 @@
-.TH moprix 1 "2026" "moprix 0.7.0" "User Commands"
+.TH moprix 1 "2026" "moprix 0.8.0" "User Commands"
 .SH NAME
 moprix \- lightweight reconnaissance toolkit for authorized security testing
 .SH SYNOPSIS
@@ -10,7 +10,7 @@ moprix \- lightweight reconnaissance toolkit for authorized security testing
 .I command target
 .RI [ options ]
 .SH DESCRIPTION
-moprix performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
+moprix performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, low-impact web configuration checks (cookies, CORS and HTTP methods), TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
 .PP
 A target supplied without a command runs the quick reconnaissance profile. Running without arguments opens the interactive menu when attached to a terminal.
 .SH COMMANDS
@@ -29,6 +29,9 @@ DNS wordlist-based subdomain discovery.
 .TP
 .B tls
 Certificate, expiry, trust and negotiated protocol/cipher inspection.
+.TP
+.B web
+Run low-impact HTTP checks for cookie attributes, CORS response behaviour and advertised methods. Sends one GET and one OPTIONS request; redirects are not followed.
 .TP
 .B all
 Run standard reconnaissance modules. Subdomain discovery is opt-in with --include-subdomains.
