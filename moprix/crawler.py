@@ -293,7 +293,6 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
             absolute = _normalise(resource, current)
             if absolute and _same_origin(absolute, origin):
                 resources.add(absolute)
-                enqueue(absolute, depth + 1)
         if depth < max_depth:
             for link in parser.links: enqueue(link, depth + 1, current)
 
