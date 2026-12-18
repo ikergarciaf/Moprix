@@ -90,4 +90,4 @@ Utiliza `-o` para guardar un informe. Se admiten las extensiones `.pdf`, `.html`
 - La búsqueda de subdominios mediante wordlist genera consultas DNS y debe limitarse al alcance autorizado.
 - moprix no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni ejecuta pruebas intrusivas.
 
-Verifica manualmente las observaciones y conserva la autorización escrita y los límites de alcance de cada auditoría.
+moprix no proporciona anonimato: se identifica mediante su User-Agent y el servidor puede registrar la IP de origen y las peticiones. Verifica manualmente las observaciones y conserva la autorización escrita y los límites de alcance de cada auditoría.
