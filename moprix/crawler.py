@@ -101,12 +101,17 @@ class _PageParser(HTMLParser):
             self.title_parts.append(data)
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def _opener(verify_tls: bool):
     context = ssl.create_default_context()
     if not verify_tls:
         context.check_hostname = False
         context.verify_mode = ssl.CERT_NONE
-    return urllib.request.build_opener(urllib.request.HTTPSHandler(context=context))
+    return urllib.request.build_opener(urllib.request.HTTPSHandler(context=context), _NoRedirect())
 
 
 def _fetch(opener, url: str, timeout: float, max_bytes: int):
@@ -121,7 +126,8 @@ def _fetch(opener, url: str, timeout: float, max_bytes: int):
         body = response.read(max_bytes + 1)
         return {"status": getattr(response, "status", None) or getattr(response, "code", None),
                 "headers": response.headers, "body": body[:max_bytes],
-                "truncated": len(body) > max_bytes, "url": response.geturl()}
+                "truncated": len(body) > max_bytes, "url": response.geturl(),
+                "location": response.headers.get("Location")}
     finally:
         response.close()
 
@@ -131,9 +137,9 @@ def _same_origin(url: str, origin: tuple[str, str, int]) -> bool:
     except ValueError: return False
 
 
-def _robots(opener, base: str, origin: tuple[str, str, int], timeout: float, max_bytes: int):
+def _robots(fetcher, base: str, origin: tuple[str, str, int]):
     robots_url = urllib.parse.urljoin(base, "/robots.txt")
-    result = _fetch(opener, robots_url, timeout, max_bytes)
+    result = fetcher(robots_url)
     parser = RobotFileParser()
     parser.set_url(robots_url)
     sitemaps = []
@@ -179,11 +185,11 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
     if timeout <= 0 or max_bytes < 1024: raise ValueError("timeout must be positive and max_bytes at least 1024.")
 
     opener = _opener(verify_tls)
-    robots, robots_info = _robots(opener, start, origin, timeout, max_bytes)
+    last_request = 0.0\n    def paced_fetch(request_url):\n        nonlocal last_request\n        wait = delay - (time.monotonic() - last_request)\n        if last_request and wait > 0: time.sleep(wait)\n        response = _fetch(opener, request_url, timeout, max_bytes)\n        last_request = time.monotonic()\n        return response\n\n    robots, robots_info = _robots(paced_fetch, start, origin)
     sitemap_seeds = []
     sitemap_results = []
     for sitemap in robots_info["sitemaps"][:5]:
-        urls, status = _sitemap_urls(opener, sitemap, origin, timeout, max_bytes)
+        urls, status = _sitemap_urls(paced_fetch, sitemap, origin)
         sitemap_seeds.extend(urls)
         sitemap_results.append({"url": sitemap, "status": status, "urls_found": len(urls)})
 
@@ -262,5 +268,5 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         "parameter_names": sorted(parameters), "resources": sorted(resources),
         "redirects": redirects, "robots_blocked": robots_blocked,
         "potentially_sensitive_paths": sensitive_hints, "errors": errors,
-        "requests_are_sequential": True, "forms_submitted": 0,
+        "requests_are_sequential": True, "forms_submitted": 0,\n        "redirects_followed": 0,
     }
