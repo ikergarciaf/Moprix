@@ -66,13 +66,16 @@ Elige el tipo de reconocimiento e introduce el objetivo. Utiliza la herramienta 
 ```bash
 moprix ports example.com
 moprix headers https://example.com
-moprix web https://example.com\nmoprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
+moprix web https://example.com
+moprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
 moprix tls example.com --port 8443
 moprix subdomains example.com
 moprix all example.com --include-subdomains -o informe.pdf
 ```
 
-El comando `crawl` descubre enlaces del mismo origen, títulos, nombres de parámetros, formularios y recursos enlazados. Analiza `robots.txt` y `sitemap.xml`, respeta las exclusiones de robots, no sigue redirecciones ni envía formularios. Sus límites predeterminados son 30 páginas, profundidad 2, 40 peticiones y un segundo entre peticiones. Puedes ajustarlos con `--max-pages`, `--max-depth`, `--max-requests` y `--delay` (mínimo 0,5 segundos). No realiza fuerza bruta de directorios.\n\nEl comando `web` realiza una comprobación GET con un Origin de prueba y una petición OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados. No sigue redirecciones ni envía formularios o modifica datos. Que un método aparezca anunciado no significa por sí solo que exista una vulnerabilidad.
+El comando `crawl` descubre enlaces del mismo origen, títulos, nombres de parámetros, formularios y recursos enlazados. Analiza `robots.txt` y `sitemap.xml`, respeta las exclusiones de robots, no sigue redirecciones ni envía formularios. Sus límites predeterminados son 30 páginas, profundidad 2, 40 peticiones y un segundo entre peticiones. Puedes ajustarlos con `--max-pages`, `--max-depth`, `--max-requests` y `--delay` (mínimo 0,5 segundos). No realiza fuerza bruta de directorios.
+
+El comando `web` realiza una comprobación GET con un Origin de prueba y una petición OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados. No sigue redirecciones ni envía formularios o modifica datos. Que un método aparezca anunciado no significa por sí solo que exista una vulnerabilidad.
 
 ## Informes
 
