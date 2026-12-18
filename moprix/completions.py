@@ -5,7 +5,7 @@ BASH = r"""_moprix() {
     cur="${COMP_WORDS[COMP_CWORD]}"
     prev="${COMP_WORDS[COMP_CWORD-1]}"
     if [ "$COMP_CWORD" -eq 1 ]; then
-        COMPREPLY=( $(compgen -W "quick ports headers subdomains tls all completion --version -h --help" -- "$cur") )
+        COMPREPLY=( $(compgen -W "quick ports headers subdomains tls web all completion --version -h --help" -- "$cur") )
         return
     fi
     case "$prev" in
@@ -26,6 +26,7 @@ _moprix() {
         'headers:HTTP security header audit'
         'subdomains:DNS subdomain discovery'
         'tls:TLS and certificate inspection'
+        'web:Cookies, CORS and HTTP method checks'
         'all:Run standard modules (subdomains opt-in)'
         'completion:Print shell completion script'
     )

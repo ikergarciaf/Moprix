@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.8.0
+
+- Added a focused web configuration command for cookie security attributes, CORS response behaviour and HTTP methods advertised by OPTIONS.
+- Added bounded, low-impact GET/OPTIONS checks that do not follow redirects, submit forms or modify application data.
+- Included web findings, evidence and remediation guidance in terminal, Markdown, HTML and PDF reports.
+
+
 ## 0.7.0
 
 - Simplified first-run experience: a bare target now runs the quick profile and interactive mode no longer blocks on a confirmation prompt.

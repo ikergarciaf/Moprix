@@ -66,10 +66,13 @@ Choose a scan type and enter the target. The CLI does not verify authorization: 
 ```bash
 moprix ports example.com
 moprix headers https://example.com
+moprix web https://example.com
 moprix tls example.com --port 8443
 moprix subdomains example.com
 moprix all example.com --include-subdomains -o report.pdf
 ```
+
+The `web` command sends one GET request with a harmless test Origin and one OPTIONS request to review cookie attributes, CORS response behaviour and advertised HTTP methods. It does not follow redirects, submit forms or modify application data. An advertised method is not automatically a vulnerability.
 
 ## Reports
 

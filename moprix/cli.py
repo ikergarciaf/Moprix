@@ -3,12 +3,12 @@ from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui
+from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
 
 BANNER = """\n+------------------------------------------+\n|                  moprix                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
-COMMANDS={"quick","ports","headers","subdomains","tls","all","completion"}
+COMMANDS={"quick","ports","headers","subdomains","tls","web","all","completion"}
 
 def normalize_target(raw: str) -> str:
     host=urlparse(raw.strip() if "://" in raw else "//"+raw.strip()).hostname
@@ -44,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp); sp.add_argument("-w","--wordlist",help="Custom wordlist file"); threads(sp)
     sp=sub.add_parser("tls",help="TLS and certificate inspection")
     common(sp); sp.add_argument("--port",type=int,default=443)
+    sp=sub.add_parser("web",help="Low-impact web configuration checks (cookies, CORS and HTTP methods)")
+    common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
     common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp.add_argument("--include-subdomains",action="store_true",help="Also enumerate subdomains")
@@ -83,12 +85,18 @@ def run(args: argparse.Namespace,host: str) -> dict:
         progress.close()
     open_list=sections.get("ports",{}).get("open_ports",[])
     open_numbers={p["port"] for p in open_list}
+    if cmd=="web":
+        ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)
+        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))
     if cmd=="headers" or cmd in ("quick","all"):
         url=args.target if cmd=="headers" else pick_web_url(host,open_list)
         if url:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
             sections["headers"]=headers.audit(url,verify_tls=not getattr(args,"insecure",False))
             sections["fingerprint"]=fingerprint.analyze(url,verify_tls=not getattr(args,"insecure",False))
+            if cmd=="all":
+                ui.status(f"Checking cookies, CORS and HTTP methods on {url}...",quiet)
+                sections["web"]=web_assessment.audit(url,verify_tls=not getattr(args,"insecure",False))
         elif cmd!="headers": skipped.append("headers: no web port detected")
     if cmd=="subdomains" or (cmd=="all" and args.include_subdomains):
         if is_ip(host):
@@ -116,11 +124,11 @@ def interactive() -> int:
         print("Use 'moprix --help' or run 'moprix example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
-    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  0) Exit")
+    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  7) Web configuration checks\n  0) Exit")
     try:
         choice=input("\nSelect an option: ").strip()
         if choice=="0": return 0
-        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all"}
+        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all","7":"web"}
         if choice not in mapping: ui.warn("Invalid option."); return 2
         target=input("Target (domain, IP or URL): ").strip()
         if not target: ui.warn("A target is required."); return 2

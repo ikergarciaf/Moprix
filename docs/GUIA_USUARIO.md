@@ -66,10 +66,13 @@ Elige el tipo de reconocimiento e introduce el objetivo. Utiliza la herramienta 
 ```bash
 moprix ports example.com
 moprix headers https://example.com
+moprix web https://example.com
 moprix tls example.com --port 8443
 moprix subdomains example.com
 moprix all example.com --include-subdomains -o informe.pdf
 ```
+
+El comando `web` realiza una comprobación GET con un Origin de prueba y una petición OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados. No sigue redirecciones ni envía formularios o modifica datos. Que un método aparezca anunciado no significa por sí solo que exista una vulnerabilidad.
 
 ## Informes
 

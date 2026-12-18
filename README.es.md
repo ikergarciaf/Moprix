@@ -27,6 +27,7 @@ Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca est
 | Descubrimiento TCP | Escaneo TCP connect, etiquetas de servicio y recogida prudente de banners |
 | IPv4 / IPv6 | Resuelve nombres y admite objetivos IPv4 e IPv6 |
 | Auditoría HTTP | Revisa cabeceras de seguridad y explica directivas ausentes o débiles |
+| Configuración web | Comprueba atributos de cookies, comportamiento CORS y métodos HTTP anunciados mediante OPTIONS |
 | Indicios tecnológicos | Analiza cabeceras observables y una muestra limitada de HTML |
 | Inspección TLS | Examina metadatos del certificado, confianza, protocolo y cifrado negociados |
 | Descubrimiento DNS | Enumeración opcional de subdominios mediante wordlist y filtrado comodín básico |
@@ -113,6 +114,9 @@ moprix ports example.com -p 22,80,443,8000-8100 -o puertos.json
 # Cabeceras HTTP e indicios tecnológicos
 moprix headers https://example.com
 
+# Cookies, CORS y métodos HTTP
+moprix web https://example.com
+
 # Inspección TLS en un puerto personalizado
 moprix tls example.com --port 8443
 
@@ -154,6 +158,8 @@ El informe PDF es el formato recomendado para entregar resultados: incluye resum
 - Las calificaciones de cabeceras son orientativas; no representan una evaluación completa de seguridad.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
+- El comando `web` envía una petición GET (con un Origin de prueba inocuo) y otra OPTIONS. No sigue redirecciones, no envía formularios ni modifica datos de la aplicación.
+- Las observaciones CORS deben validarse manualmente según la política de orígenes prevista. Que un método HTTP aparezca anunciado no implica por sí solo una vulnerabilidad.
 - moprix no ejecuta exploits, ataques de credenciales, validación de CVE ni comprobaciones intrusivas de vulnerabilidades.
 
 Consulta las [notas de arquitectura y diseño](docs/ARCHITECTURE.md) · [versión en español](docs/ARQUITECTURA.md) para conocer los módulos, las decisiones de implementación y las limitaciones conocidas.
