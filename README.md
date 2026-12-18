@@ -27,7 +27,7 @@ It is built in Python. Network reconnaissance uses the standard library; ReportL
 | TCP discovery | TCP connect scan, service labels and conservative banner collection |
 | IPv4 / IPv6 | Resolves hostnames and scans IPv4 or IPv6 targets |
 | HTTP assessment | Reviews security headers and explains missing or weak directives |
-| Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |
+| Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |\n| Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 | Technology hints | Uses observable response headers and a bounded HTML sample |
 | TLS inspection | Reads certificate metadata, trust status and negotiated protocol/cipher |
 | DNS discovery | Optional wordlist-based subdomain discovery with basic wildcard filtering |
@@ -173,7 +173,7 @@ The PDF report is the recommended deliverable for sharing: it includes an execut
 - TLS output reports the negotiated protocol, not every protocol version the server may support.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
 - The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
-- CORS observations are indicators and require manual validation against the application's intended origin policy. An advertised HTTP method is not automatically a vulnerability.
+- The `crawl` command follows only discovered same-origin links, uses sequential requests, respects `robots.txt`, does not follow redirects or submit forms, and enforces page, depth, request, response-size and delay limits. It does not brute-force paths.\n- The crawler records form field names only; it does not collect submitted values or password/hidden fields.\n- CORS observations are indicators and require manual validation against the application's intended origin policy. An advertised HTTP method is not automatically a vulnerability.
 - moprix does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
 
 See the [architecture and design notes](docs/ARCHITECTURE.md) · [arquitectura en español](docs/ARQUITECTURA.md) for module boundaries, implementation decisions and known limitations.
