@@ -1,68 +1,67 @@
-# Arquitectura de MopriX
+# Arquitectura de moprix
 
 ## Propósito
 
-MopriX está diseñada para la fase inicial y no intrusiva de reconocimiento de una auditoría de seguridad autorizada. Recopila observaciones que ayudan a comprender los servicios expuestos y la configuración web antes de realizar comprobaciones manuales más profundas.
+moprix es una herramienta de reconocimiento acotado para la fase inicial de una auditoría de seguridad autorizada. Recopila información observable sobre servicios TCP, configuración HTTP, TLS, nombres DNS y contenido web enlazado.
 
-No es un escáner de vulnerabilidades, un framework de explotación ni un sustituto de Nmap.
+No es un escáner de vulnerabilidades, un framework de explotación, una herramienta de anonimato ni un sustituto de Nmap. Los resultados son indicios que deben validarse manualmente.
 
 ## Flujo de ejecución
 
-1. **Entrada y alcance** — la CLI normaliza un dominio, una IP o una URL. La herramienta no verifica la autorización; el operador debe disponer de permiso explícito.
-2. **Resolución del objetivo** — el escáner TCP utiliza el resolvedor del sistema y admite IPv4 e IPv6.
-3. **Descubrimiento de servicios** — las conexiones TCP identifican puertos accesibles. Los servicios que envían datos espontáneamente pueden proporcionar un banner. Las sondas HTTP HEAD en claro se limitan a puertos HTTP habituales; HTTPS utiliza clientes compatibles con TLS.
-4. **Auditoría web** — el módulo de cabeceras revisa políticas HTTP y el módulo de evaluación web comprueba atributos de cookies, comportamiento CORS y métodos anunciados por OPTIONS mediante una petición GET y otra OPTIONS. No sigue redirecciones ni envía formularios. El fingerprinting analiza una muestra limitada de respuesta.
-5. **Inspección TLS** — los endpoints TLS reconocidos se inspeccionan para obtener metadatos del certificado, estado de confianza y protocolo/cifrado negociados.
-6. **Descubrimiento DNS opcional** — la enumeración de subdominios mediante wordlist es un comando separado y opcional en el perfil completo.
-7. **Informes** — los módulos devuelven estructuras de datos que se representan en terminal, JSON, Markdown, HTML independiente o PDF.
+1. **Entrada del objetivo** — la CLI acepta un dominio, una IP o una URL. No verifica la propiedad, la autorización ni el alcance acordado.
+2. **Descubrimiento TCP** — realiza conexiones TCP a los puertos seleccionados, identifica servicios comunes y puede recoger un banner breve. Las sondas HTTP HEAD en claro se limitan a puertos web reconocidos.
+3. **Evaluación HTTP** — las comprobaciones de cabeceras y la identificación tecnológica analizan respuestas HTTP. El comando `web` envía una petición GET con un Origin de prueba y otra OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados.
+4. **Descubrimiento de superficie web** — `crawl` solicita `robots.txt`, puede leer sitemaps del mismo origen y sigue enlaces internos descubiertos dentro de los límites configurados de páginas, profundidad, peticiones, tamaño de respuesta y tiempo de espera. Las peticiones son secuenciales y espaciadas. Registra recursos enlazados sin descargarlos como páginas, recoge metadatos de formularios sin enviarlos y observa redirecciones sin seguirlas.
+5. **Inspección TLS** — informa de metadatos del certificado, estado de confianza y protocolo/cifrado negociados en esa conexión.
+6. **Descubrimiento DNS opcional** — la resolución de subdominios mediante wordlist es un comando independiente y se activa expresamente en el perfil completo.
+7. **Informes** — los resultados estructurados se representan en terminal, JSON, Markdown, HTML independiente o PDF.
 
 ## Perfiles de uso
 
 | Entrada | Uso previsto | Módulos |
 |---|---|---|
-| `moprix OBJETIVO` / `quick` | Primera revisión rápida | Puertos TCP comunes, cabeceras e indicios web, TLS si se detecta |
+| `moprix OBJETIVO` / `quick` | Primera revisión rápida | Puertos TCP comunes, cabeceras e indicios HTTP, TLS si se detecta |
 | `moprix` | Uso guiado | Selección interactiva de perfil o módulo |
-| Subcomandos avanzados | Auditoría focalizada y automatización | Puertos, cabeceras, web, subdominios, TLS o escaneo completo |
-
-La enumeración de subdominios no se incluye en el modo rápido y debe solicitarse explícitamente en el perfil completo. Así se evitan consultas DNS innecesarias.
+| Subcomandos específicos | Comprobaciones concretas | Puertos, cabeceras, configuración web, crawler, subdominios o TLS |
+| `all` | Evaluación combinada estándar | Comprobaciones TCP, HTTP y TLS; subdominios solo con `--include-subdomains` |
 
 ## Separación de módulos
 
-- `cli.py` — argumentos, autorización y orquestación.
-- `ports.py` — conexiones TCP, etiquetas de servicio y recogida prudente de banners.
+- `cli.py` — argumentos y orquestación; no aplica una verificación de autorización.
+- `ports.py` — escaneo TCP connect, etiquetas de servicio y recogida prudente de banners.
 - `headers.py` — revisión de cabeceras HTTP y puntuación orientativa.
-- `web_assessment.py` — comprobaciones de cookies, CORS y métodos HTTP con peticiones limitadas.
+- `web_assessment.py` — observaciones de cookies, CORS y métodos HTTP.
 - `fingerprint.py` — muestreo limitado de respuestas HTTP y firmas tecnológicas.
-- `tls.py` — metadatos de certificados, verificación y propiedades TLS negociadas.
-- `subdomains.py` — carga de wordlists, resolución DNS y filtrado wildcard.
-- `report.py` — generación de informes.
-- `ui.py` — formato de terminal, mensajes y progreso.
+- `crawler.py` — descubrimiento de enlaces del mismo origen, análisis de robots/sitemaps, metadatos de formularios e inventario de recursos enlazados.
+- `tls.py` — metadatos de certificados, confianza y propiedades TLS negociadas.
+- `subdomains.py` — carga de wordlists, resolución DNS y filtrado wildcard heurístico.
+- `report.py` y `pdf_report.py` — salida en terminal, JSON, Markdown, HTML y PDF.
 
-Los módulos son pequeños y devuelven datos estructurados para que la CLI, los informes y las pruebas puedan evolucionar por separado.
+## Comportamiento de bajo impacto y privacidad
 
-## Decisiones de seguridad y fiabilidad
-
-- La CLI no verifica autorización ni aplica un control técnico de alcance. El operador debe obtener permiso explícito y respetar los límites acordados.
-- Los extremos de rangos de puertos se validan antes de expandirlos.
-- Los timeouts TCP y los grupos de trabajadores limitados evitan esperas y creación de hilos sin control (máximo 500 trabajadores TCP y 100 DNS).
-- Las sondas HTTP activas en claro se limitan a puertos HTTP habituales.
-- La identificación tecnológica lee como máximo 64 KiB de respuesta y etiqueta la evidencia que justifica cada coincidencia.
-- Los valores de los informes HTML se escapan antes de renderizarse.
+- Los módulos HTTP se identifican mediante un User-Agent de moprix; no suplantan la identidad de un navegador.
+- El crawler realiza peticiones secuenciales, aplica una demora configurable (mínimo 0,5 segundos), un presupuesto de peticiones y límites de tamaño y tiempo de espera.
+- El crawler permanece en el origen inicial, respeta las exclusiones publicadas en robots.txt, no envía formularios, no sigue redirecciones y no fuerza rutas.
+- Los recursos enlazados se registran como metadatos; el crawler no los descarga.
 - La enumeración de subdominios es opcional en el perfil completo.
-- El módulo `web` no sigue redirecciones, no envía formularios y no modifica datos de la aplicación.
-- No se ejecutan exploits, ataques de credenciales, afirmaciones CVE ni comprobaciones intrusivas.
+- No hay rotación de proxies, suplantación de identidad, evasión de WAF/IDS ni garantía de anonimato. Los servidores y proveedores de red pueden registrar la IP de origen, las horas, las rutas solicitadas y el User-Agent.
+- La CLI no verifica la autorización ni aplica técnicamente el alcance. El operador debe obtener permiso y configurar un objetivo adecuado.
 
 ## Límites de interpretación
 
-MopriX informa de observaciones, no demuestra que exista o no exista una vulnerabilidad.
+moprix informa de observaciones; no demuestra que exista una vulnerabilidad ni que un sistema sea seguro.
 
-- Un banner puede estar oculto, alterado o ser engañoso.
-- Las firmas tecnológicas pueden producir falsos positivos y deben validarse manualmente.
-- Las calificaciones de cabeceras son orientativas y no sustituyen una auditoría completa.
-- TLS informa del protocolo negociado en esa conexión; no enumera todas las versiones que podría admitir el servidor.
-- El filtrado DNS wildcard es heurístico y puede no clasificar correctamente configuraciones complejas.
-- La lectura de campos de certificados que no superan la verificación utiliza actualmente una función privada de CPython; CI prueba las versiones compatibles, pero sigue existiendo un riesgo de compatibilidad.
+- El escaneo TCP connect no es SYN; los cortafuegos y límites de velocidad pueden afectar a los resultados.
+- Un puerto abierto no es una vulnerabilidad por sí solo. Los banners pueden estar ocultos, alterados o ser engañosos.
+- Las firmas tecnológicas pueden producir falsos positivos.
+- Las calificaciones de cabeceras son orientativas y no constituyen una evaluación completa de seguridad de aplicaciones.
+- CORS y los métodos HTTP anunciados requieren interpretación manual según la política prevista por la aplicación.
+- TLS informa del protocolo y cifrado negociados en una conexión; no enumera todas las versiones o cifrados que admite el endpoint.
+- El filtrado DNS wildcard es heurístico. Los resultados de la wordlist no son exhaustivos.
+- El crawler solo descubre páginas accesibles mediante enlaces encontrados o entradas de sitemap compatibles dentro de sus presupuestos. Puede no descubrir rutas generadas por JavaScript, áreas autenticadas, rutas sin enlaces, contenido que requiere interacción con formularios o contenido excluido por robots.txt.
+- Las comprobaciones HTTP pueden encontrar redirecciones o comportamientos específicos del servidor; los hallazgos deben confirmarse manualmente.
+- moprix no explota vulnerabilidades, no realiza ataques de credenciales, no valida CVE ni certifica la seguridad.
 
 ## Estrategia de pruebas
 
-Las pruebas utilizan servicios TCP, HTTP y TLS locales y respuestas DNS/HTTP simuladas. Cubren el análisis de puertos, sondas seguras, IPv6 cuando está disponible, cabeceras, TLS, escape de informes, firmas tecnológicas y flujos CLI. CI prueba Python 3.9–3.13, construye el paquete y ejecuta pruebas en Windows.
+Las pruebas utilizan servicios TCP, HTTP y TLS locales y respuestas DNS/HTTP simuladas. CI prueba Python 3.9–3.13, construye el paquete y ejecuta una comprobación en Windows. Estas pruebas validan el comportamiento implementado, pero no garantizan compatibilidad con todas las redes, servidores, proxies o configuraciones de sistema operativo.
