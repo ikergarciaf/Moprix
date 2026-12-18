@@ -173,32 +173,39 @@ def _sitemap_urls(opener, sitemap_url: str, origin, timeout: float, max_bytes: i
 
 
 def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
-          delay: float = 1.0, timeout: float = 5.0, max_bytes: int = 1_000_000,
-          verify_tls: bool = True) -> dict:
+          max_requests: int = 40, delay: float = 1.0, timeout: float = 5.0,
+          max_bytes: int = 1_000_000, verify_tls: bool = True) -> dict:
     """Discover same-origin links and metadata without submitting forms."""
     start_url = _normalise(url)
     if not start_url: raise ValueError("Invalid crawler URL.")
     origin = _origin(start_url)
-    if max_pages < 1 or max_pages > 500: raise ValueError("max_pages must be between 1 and 500.")
-    if max_depth < 0 or max_depth > 10: raise ValueError("max_depth must be between 0 and 10.")\n    if max_requests < 1 or max_requests > 1000: raise ValueError("max_requests must be between 1 and 1000.")
-    if delay < 0.5 or delay > 60: raise ValueError("delay must be between 0.5 and 60 seconds.")
+    if not 1 <= max_pages <= 500: raise ValueError("max_pages must be between 1 and 500.")
+    if not 0 <= max_depth <= 10: raise ValueError("max_depth must be between 0 and 10.")
+    if not 1 <= max_requests <= 1000: raise ValueError("max_requests must be between 1 and 1000.")
+    if not 0.5 <= delay <= 60: raise ValueError("delay must be between 0.5 and 60 seconds.")
     if timeout <= 0 or max_bytes < 1024: raise ValueError("timeout must be positive and max_bytes at least 1024.")
 
     opener = _opener(verify_tls)
     last_request = 0.0
+    request_count = 0
 
     def paced_fetch(request_url):
-        nonlocal last_request
+        nonlocal last_request, request_count
+        if request_count >= max_requests:
+            return {"error": "Maximum HTTP request budget reached.", "status": None,
+                    "headers": {}, "body": b"", "url": request_url}
         wait = delay - (time.monotonic() - last_request)
         if last_request and wait > 0:
             time.sleep(wait)
         response = _fetch(opener, request_url, timeout, max_bytes)
         last_request = time.monotonic()
+        request_count += 1
         return response
 
     robots, robots_info = _robots(paced_fetch, start_url, origin)
     sitemap_seeds, sitemap_results = [], []
-    for sitemap in robots_info["sitemaps"][:5]:\n        if request_count >= max_requests: break
+    for sitemap in robots_info["sitemaps"][:5]:
+        if request_count >= max_requests: break
         urls, status = _sitemap_urls(paced_fetch, sitemap, origin)
         sitemap_seeds.extend(urls)
         sitemap_results.append({"url": sitemap, "status": status, "urls_found": len(urls)})
@@ -218,8 +225,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
 
     while queue and len(pages) < max_pages and request_count < max_requests:
         current, depth = queue.popleft()
-        if current in seen:
-            continue
+        if current in seen: continue
         seen.add(current)
         if not robots.can_fetch(USER_AGENT, current):
             robots_blocked.append(current)
@@ -228,7 +234,6 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         if result.get("error"):
             errors.append({"url": current, "error": result["error"]})
             continue
-
         status = result.get("status") or 0
         if 300 <= status < 400:
             location = result.get("location") or ""
@@ -245,19 +250,15 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         pages.append(page)
         if any(hint in urllib.parse.urlsplit(current).path.lower() for hint in SENSITIVE_HINTS):
             sensitive_hints.append({"url": current, "note": "URL contains a potentially sensitive naming hint; content was not inspected for secrets."})
-        if "html" not in content_type and "xhtml" not in content_type:
-            continue
+        if "html" not in content_type and "xhtml" not in content_type: continue
 
         parser = _PageParser()
-        try:
-            parser.feed(result["body"].decode("utf-8", "replace"))
-        except Exception:
-            continue
+        try: parser.feed(result["body"].decode("utf-8", "replace"))
+        except Exception: continue
         page["title"] = " ".join("".join(parser.title_parts).split())[:200]
         page["links_found"] = len(parser.links)
         page["forms_found"] = len(parser.forms)
         page["technology_hints"] = sorted(parser.technologies)
-
         for form in parser.forms:
             action = _normalise(form["action"], current) if form["action"] else current
             forms.append({"page": current, "method": form["method"],
@@ -270,15 +271,15 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
                 resources.add(absolute)
                 enqueue(absolute, depth + 1)
         if depth < max_depth:
-            for link in parser.links:
-                enqueue(link, depth + 1)
+            for link in parser.links: enqueue(link, depth + 1)
 
     return {
         "url": start_url, "origin": "{}://{}:{}".format(*origin),
-        "limits": {"max_pages": max_pages, "max_depth": max_depth, "max_requests": max_requests, "delay_seconds": delay,
-                   "timeout_seconds": timeout, "max_bytes_per_response": max_bytes},
+        "limits": {"max_pages": max_pages, "max_depth": max_depth, "max_requests": max_requests,
+                   "delay_seconds": delay, "timeout_seconds": timeout, "max_bytes_per_response": max_bytes},
         "robots": robots_info, "sitemaps": sitemap_results,
-        "pages": pages, "pages_visited": len(pages), "requests_made": request_count, "request_budget_exhausted": request_count >= max_requests, "forms": forms,
+        "pages": pages, "pages_visited": len(pages), "requests_made": request_count,
+        "request_budget_exhausted": request_count >= max_requests, "forms": forms,
         "parameter_names": sorted(parameters), "resources": sorted(resources),
         "redirects": redirects, "robots_blocked": robots_blocked,
         "potentially_sensitive_paths": sensitive_hints, "errors": errors,
