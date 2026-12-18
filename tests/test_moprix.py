@@ -618,7 +618,7 @@ def test_crawler_discovers_same_origin_pages_forms_and_parameters(monkeypatch):
         calls.append(url)
         path = urllib.parse.urlsplit(url).path
         if path == "/robots.txt":
-            body = b"User-agent: *\\nDisallow: /private\\nSitemap: https://site.test/sitemap.xml\\n"
+            body = b"User-agent: *\nDisallow: /private\nSitemap: https://site.test/sitemap.xml\n"
             return {"status": 200, "headers": {"Content-Type": "text/plain"}, "body": body, "url": url}
         if path == "/sitemap.xml":
             body = b"<urlset><url><loc>https://site.test/from-map</loc></url></urlset>"
