@@ -28,6 +28,8 @@ It is built in Python. Network reconnaissance uses the standard library; ReportL
 | TCP discovery | TCP connect scan, service labels and conservative banner collection |
 | IPv4 / IPv6 | Resolves hostnames and scans IPv4 or IPv6 targets |
 | HTTP assessment | Reviews security headers and explains missing or weak directives |
+| Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |
+| Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 | Technology hints | Uses observable response headers and a bounded HTML sample |
 | TLS inspection | Reads certificate metadata, trust status and negotiated protocol/cipher |
 | DNS discovery | Optional wordlist-based subdomain discovery with basic wildcard filtering |
