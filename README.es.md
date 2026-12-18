@@ -69,11 +69,16 @@ python -m pip install -e .
 moprix --help
 ```
 
-### Instalación con pipx
+### Instalación con pipx en Kali / Debian
 
 ```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv pipx
+pipx ensurepath
 pipx install git+https://github.com/ikergarciaf/moprix.git
 ```
+
+Si el comando `moprix` no aparece tras `pipx ensurepath`, cierra y vuelve a abrir la terminal.
 
 ## Formas de uso
 
@@ -116,7 +121,13 @@ moprix ports example.com -p 22,80,443,8000-8100 -o puertos.json
 moprix headers https://example.com
 
 # Cookies, CORS y métodos HTTP
-moprix web https://example.com\n\n# Descubrimiento de superficie web\nmoprix crawl https://example.com\n\n# Ajustar límites del crawler\nmoprix crawl https://example.com --max-pages 50 --max-depth 3 --max-requests 60 --delay 1.5
+moprix web https://example.com
+
+# Descubrimiento de superficie web
+moprix crawl https://example.com
+
+# Ajustar límites del crawler
+moprix crawl https://example.com --max-pages 50 --max-depth 3 --max-requests 60 --delay 1.5
 
 # Inspección TLS en un puerto personalizado
 moprix tls example.com --port 8443
@@ -153,7 +164,7 @@ Códigos de salida: `0` correcto, `1` fallo de módulo, `2` uso incorrecto, `130
 
 ## Informes
 
-El informe PDF es el formato recomendado para entregar resultados: incluye resumen ejecutivo, recuento por severidad, hallazgos con evidencias y recomendaciones, comprobaciones satisfactorias, observaciones técnicas y limitaciones. El HTML sigue disponible para consulta interactiva/local; JSON y Markdown permiten automatización y análisis posterior. Los resultados son observaciones de reconocimiento y deben validarse manualmente.
+El informe PDF es el formato recomendado para entregar resultados: incluye resumen ejecutivo, recuento por severidad, hallazgos con evidencias y recomendaciones, comprobaciones satisfactorias, observaciones técnicas y limitaciones. El HTML sigue disponible para consulta interactiva/local; JSON y Markdown permiten automatización y análisis posterior. Los resultados son observaciones de reconocimiento y deben validarse manualmente. moprix no es anónimo: se identifica mediante su User-Agent y el servidor puede registrar la IP de origen y las peticiones.
 
 ## Límites de interpretación y seguridad
 
