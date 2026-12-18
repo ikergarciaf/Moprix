@@ -174,7 +174,7 @@ El informe PDF es el formato recomendado para entregar resultados: incluye resum
 - Las calificaciones de cabeceras son orientativas; no representan una evaluación completa de seguridad.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
-- El comando `web` envía una petición GET (con un Origin de prueba inocuo) y otra OPTIONS. No sigue redirecciones, no envía formularios ni modifica datos de la aplicación.
+- Las comprobaciones de cabeceras e identificación tecnológica no siguen redirecciones. El comando `web` envía una petición GET (con un Origin de prueba inocuo) y otra OPTIONS. No sigue redirecciones, no envía formularios ni modifica datos de la aplicación.
 - El crawler `crawl` sigue únicamente enlaces descubiertos del mismo origen, usa peticiones secuenciales, respeta las exclusiones de `robots.txt` cuando está disponible, no sigue redirecciones, no envía formularios y aplica límites de páginas, profundidad, peticiones, tamaño y demora. Registra los recursos enlazados, pero no los descarga. No realiza fuerza bruta de rutas.
 - El crawler identifica nombres de campos de formularios, pero no recopila valores introducidos por usuarios ni campos de contraseña/ocultos.
 - Las observaciones CORS deben validarse manualmente según la política de orígenes prevista. Que un método HTTP aparezca anunciado no implica por sí solo una vulnerabilidad.
