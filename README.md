@@ -1,4 +1,3 @@
-| Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 # moprix
 
 <p align="center">
@@ -160,7 +159,11 @@ moprix all example.com --include-subdomains -o report.pdf
 | `--json` | Print machine-readable JSON to stdout |
 | `-p PORTS` | Select ports, e.g. `22,80,443,8000-8100` |
 | `--threads N` | Set worker count |
-| `--timeout SECONDS` | TCP connection timeout |
+| `--timeout SECONDS` | TCP connection timeout; HTTP timeout for `crawl` |
+| `--max-pages N` | Maximum crawler pages (1–500; default 30) |
+| `--max-depth N` | Maximum crawler link depth (0–10; default 2) |
+| `--max-requests N` | Crawler request budget including robots/sitemaps (1–1000; default 40) |
+| `--delay SECONDS` | Minimum crawler request interval (0.5–60; default 1) |
 | `--no-banner` | Skip banner collection |
 | `-q` | Suppress banner and status messages |
 | `--no-color` | Disable terminal colors |
@@ -181,7 +184,7 @@ The PDF report is the recommended deliverable for sharing: it includes an execut
 - TLS output reports the negotiated protocol, not every protocol version the server may support.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
 - The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
-- The `crawl` command follows only discovered same-origin links, uses sequential requests, respects `robots.txt`, does not follow redirects or submit forms, and enforces page, depth, request, response-size and delay limits. It does not brute-force paths.
+- The `crawl` command follows only discovered same-origin links, uses sequential requests, respects `robots.txt` when it is available, does not follow redirects or submit forms, and enforces page, depth, request, response-size and delay limits. It records linked assets but does not fetch them. It does not brute-force paths.
 - The crawler records form field names only; it does not collect submitted values or password/hidden fields.
 - CORS observations are indicators and require manual validation against the application's intended origin policy. An advertised HTTP method is not automatically a vulnerability.
 - moprix does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
