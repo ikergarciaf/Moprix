@@ -44,6 +44,8 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp); sp.add_argument("-w","--wordlist",help="Custom wordlist file"); threads(sp)
     sp=sub.add_parser("tls",help="TLS and certificate inspection")
     common(sp); sp.add_argument("--port",type=int,default=443)
+    sp=sub.add_parser("web",help="Low-impact web configuration checks (cookies, CORS and HTTP methods)")
+    common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
     common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp.add_argument("--include-subdomains",action="store_true",help="Also enumerate subdomains")
@@ -85,7 +87,8 @@ def run(args: argparse.Namespace,host: str) -> dict:
     open_numbers={p["port"] for p in open_list}
     if cmd=="web":
         ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)
-        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))\n    if cmd=="headers" or cmd in ("quick","all"):
+        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))
+    if cmd=="headers" or cmd in ("quick","all"):
         url=args.target if cmd=="headers" else pick_web_url(host,open_list)
         if url:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
