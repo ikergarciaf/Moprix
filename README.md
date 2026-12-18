@@ -27,7 +27,7 @@ It is built in Python. Network reconnaissance uses the standard library; ReportL
 | TCP discovery | TCP connect scan, service labels and conservative banner collection |
 | IPv4 / IPv6 | Resolves hostnames and scans IPv4 or IPv6 targets |
 | HTTP assessment | Reviews security headers and explains missing or weak directives |
-| Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |
+| Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |\n| Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 | Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 | Technology hints | Uses observable response headers and a bounded HTML sample |
 | TLS inspection | Reads certificate metadata, trust status and negotiated protocol/cipher |
@@ -130,7 +130,7 @@ moprix ports example.com -p 22,80,443,8000-8100 -o ports.json
 moprix headers https://example.com
 
 # Cookies, CORS and HTTP methods
-moprix web https://example.com
+moprix web https://example.com\n\n# Bounded web surface discovery\nmoprix crawl https://example.com\n\n# Configure crawler limits\nmoprix crawl https://example.com --max-pages 50 --max-depth 3 --max-requests 60 --delay 1.5
 
 # TLS inspection on a custom port
 moprix tls example.com --port 8443
