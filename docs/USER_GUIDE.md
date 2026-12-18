@@ -66,7 +66,7 @@ Choose a scan type and enter the target. The CLI does not verify authorization: 
 ```bash
 moprix ports example.com
 moprix headers https://example.com
-moprix web https://example.com
+moprix web https://example.com\nmoprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
 moprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
 moprix tls example.com --port 8443
 moprix subdomains example.com
