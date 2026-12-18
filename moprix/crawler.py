@@ -157,8 +157,8 @@ def _robots(fetcher, base: str, origin: tuple[str, str, int]):
                     "sitemaps": sitemaps, "available": result.get("status") == 200}
 
 
-def _sitemap_urls(opener, sitemap_url: str, origin, timeout: float, max_bytes: int):
-    result = _fetch(opener, sitemap_url, timeout, max_bytes)
+def _sitemap_urls(fetcher, sitemap_url: str, origin):
+    result = fetcher(sitemap_url)
     found = []
     if result.get("status") != 200: return found, result.get("status")
     try:
