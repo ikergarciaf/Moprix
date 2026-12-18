@@ -13,7 +13,7 @@
 
 [English](README.md) · **Español** · [Guía de uso](docs/GUIA_USUARIO.md) · [User guide](docs/USER_GUIDE.md)
 
-moprix es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS y descubrir subdominios de forma opcional.
+moprix es una herramienta ligera de terminal para la fase inicial de reconocimiento de una auditoría de seguridad **autorizada**. Permite identificar servicios TCP expuestos, revisar cabeceras de seguridad web, detectar indicios tecnológicos a partir de respuestas HTTP, inspeccionar certificados TLS, descubrir páginas web del mismo origen y enumerar subdominios de forma opcional.
 
 Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca estándar; ReportLab se instala como dependencia para generar los informes PDF.
 
@@ -28,6 +28,7 @@ Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca est
 | IPv4 / IPv6 | Resuelve nombres y admite objetivos IPv4 e IPv6 |
 | Auditoría HTTP | Revisa cabeceras de seguridad y explica directivas ausentes o débiles |
 | Configuración web | Comprueba atributos de cookies, comportamiento CORS y métodos HTTP anunciados mediante OPTIONS |
+| Descubrimiento web | Crawler del mismo origen con límites, respeto a robots.txt, formularios no enviados, enlaces y recursos observados |
 | Indicios tecnológicos | Analiza cabeceras observables y una muestra limitada de HTML |
 | Inspección TLS | Examina metadatos del certificado, confianza, protocolo y cifrado negociados |
 | Descubrimiento DNS | Enumeración opcional de subdominios mediante wordlist y filtrado comodín básico |
@@ -68,11 +69,16 @@ python -m pip install -e .
 moprix --help
 ```
 
-### Instalación con pipx
+### Instalación con pipx en Kali / Debian
 
 ```bash
+sudo apt update
+sudo apt install -y git python3 python3-venv pipx
+pipx ensurepath
 pipx install git+https://github.com/ikergarciaf/moprix.git
 ```
+
+Si el comando `moprix` no aparece tras `pipx ensurepath`, cierra y vuelve a abrir la terminal.
 
 ## Formas de uso
 
@@ -117,6 +123,12 @@ moprix headers https://example.com
 # Cookies, CORS y métodos HTTP
 moprix web https://example.com
 
+# Descubrimiento de superficie web
+moprix crawl https://example.com
+
+# Ajustar límites del crawler
+moprix crawl https://example.com --max-pages 50 --max-depth 3 --max-requests 60 --delay 1.5
+
 # Inspección TLS en un puerto personalizado
 moprix tls example.com --port 8443
 
@@ -126,7 +138,7 @@ moprix subdomains example.com
 # Escaneo completo estándar (los subdominios siguen siendo opcionales)
 moprix all example.com
 
-# Incluir subdominios y exportar un informe HTML
+# Incluir subdominios y exportar un informe PDF
 moprix all example.com --include-subdomains -o informe.pdf
 ```
 
@@ -138,7 +150,11 @@ moprix all example.com --include-subdomains -o informe.pdf
 | `--json` | Imprimir JSON procesable por scripts |
 | `-p PUERTOS` | Seleccionar puertos, por ejemplo `22,80,443,8000-8100` |
 | `--threads N` | Configurar el número de trabajadores |
-| `--timeout SEGUNDOS` | Tiempo máximo de conexión TCP |
+| `--timeout SEGUNDOS` | Tiempo máximo de conexión TCP; tiempo de espera HTTP en `crawl` |
+| `--max-pages N` | Máximo de páginas del crawler (1–500; por defecto 30) |
+| `--max-depth N` | Profundidad máxima de enlaces (0–10; por defecto 2) |
+| `--max-requests N` | Presupuesto de peticiones, incluidos robots/sitemaps (1–1000; por defecto 40) |
+| `--delay SEGUNDOS` | Intervalo mínimo entre peticiones del crawler (0,5–60; por defecto 1) |
 | `--no-banner` | Omitir recogida de banners |
 | `-q` | Ocultar banner y mensajes de estado |
 | `--no-color` | Desactivar colores de terminal |
@@ -148,7 +164,7 @@ Códigos de salida: `0` correcto, `1` fallo de módulo, `2` uso incorrecto, `130
 
 ## Informes
 
-El informe PDF es el formato recomendado para entregar resultados: incluye resumen ejecutivo, recuento por severidad, hallazgos con evidencias y recomendaciones, comprobaciones satisfactorias, observaciones técnicas y limitaciones. El HTML sigue disponible para consulta interactiva/local; JSON y Markdown permiten automatización y análisis posterior. Los resultados son observaciones de reconocimiento y deben validarse manualmente.
+El informe PDF es el formato recomendado para entregar resultados: incluye resumen ejecutivo, recuento por severidad, hallazgos con evidencias y recomendaciones, comprobaciones satisfactorias, observaciones técnicas y limitaciones. El HTML sigue disponible para consulta interactiva/local; JSON y Markdown permiten automatización y análisis posterior. Los resultados son observaciones de reconocimiento y deben validarse manualmente. moprix no es anónimo: se identifica mediante su User-Agent y el servidor puede registrar la IP de origen y las peticiones.
 
 ## Límites de interpretación y seguridad
 
@@ -158,7 +174,9 @@ El informe PDF es el formato recomendado para entregar resultados: incluye resum
 - Las calificaciones de cabeceras son orientativas; no representan una evaluación completa de seguridad.
 - El informe TLS muestra el protocolo negociado, no todas las versiones que podría admitir el servidor.
 - La búsqueda de subdominios genera consultas DNS por cada entrada de la wordlist y es opcional en el escaneo completo.
-- El comando `web` envía una petición GET (con un Origin de prueba inocuo) y otra OPTIONS. No sigue redirecciones, no envía formularios ni modifica datos de la aplicación.
+- Las comprobaciones de cabeceras e identificación tecnológica no siguen redirecciones. El comando `web` envía una petición GET (con un Origin de prueba inocuo) y otra OPTIONS. No sigue redirecciones, no envía formularios ni modifica datos de la aplicación.
+- El crawler `crawl` sigue únicamente enlaces descubiertos del mismo origen, usa peticiones secuenciales, respeta las exclusiones de `robots.txt` cuando está disponible, no sigue redirecciones, no envía formularios y aplica límites de páginas, profundidad, peticiones, tamaño y demora. Registra los recursos enlazados, pero no los descarga. No realiza fuerza bruta de rutas.
+- El crawler identifica nombres de campos de formularios, pero no recopila valores introducidos por usuarios ni campos de contraseña/ocultos.
 - Las observaciones CORS deben validarse manualmente según la política de orígenes prevista. Que un método HTTP aparezca anunciado no implica por sí solo una vulnerabilidad.
 - moprix no ejecuta exploits, ataques de credenciales, validación de CVE ni comprobaciones intrusivas de vulnerabilidades.
 

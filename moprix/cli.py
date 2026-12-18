@@ -3,12 +3,12 @@ from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
+from moprix import __version__, completions, crawler, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
 
 BANNER = """\n+------------------------------------------+\n|                  moprix                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
-COMMANDS={"quick","ports","headers","subdomains","tls","web","all","completion"}
+COMMANDS={"quick","ports","headers","subdomains","tls","web","crawl","all","completion"}
 
 def normalize_target(raw: str) -> str:
     host=urlparse(raw.strip() if "://" in raw else "//"+raw.strip()).hostname
@@ -46,6 +46,13 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp); sp.add_argument("--port",type=int,default=443)
     sp=sub.add_parser("web",help="Low-impact web configuration checks (cookies, CORS and HTTP methods)")
     common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
+    sp=sub.add_parser("crawl",help="Bounded same-origin web surface discovery")
+    common(sp); sp.add_argument("--max-pages",type=int,default=30,help="Maximum HTML pages to visit (1-500)")
+    sp.add_argument("--max-depth",type=int,default=2,help="Maximum link depth (0-10)")
+    sp.add_argument("--max-requests",type=int,default=40,help="Hard HTTP request budget including robots.txt and sitemaps (1-1000)")
+    sp.add_argument("--delay",type=float,default=1.0,help="Minimum seconds between HTTP requests (0.5-60)")
+    sp.add_argument("--timeout",type=float,default=5.0,help="HTTP request timeout in seconds")
+    sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
     common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp.add_argument("--include-subdomains",action="store_true",help="Also enumerate subdomains")
@@ -85,6 +92,10 @@ def run(args: argparse.Namespace,host: str) -> dict:
         progress.close()
     open_list=sections.get("ports",{}).get("open_ports",[])
     open_numbers={p["port"] for p in open_list}
+    if cmd=="crawl":
+        crawl_url=args.target if "://" in args.target else "https://"+args.target
+        ui.status(f"Discovering same-origin web surface on {crawl_url}...",quiet)
+        sections["crawl"]=crawler.crawl(crawl_url,max_pages=args.max_pages,max_depth=args.max_depth,max_requests=args.max_requests,delay=args.delay,timeout=args.timeout,verify_tls=not args.insecure)
     if cmd=="web":
         ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)
         sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))
@@ -124,11 +135,11 @@ def interactive() -> int:
         print("Use 'moprix --help' or run 'moprix example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
-    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  7) Web configuration checks\n  0) Exit")
+    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  7) Web configuration checks\n  8) Web surface discovery (crawler)\n  0) Exit")
     try:
         choice=input("\nSelect an option: ").strip()
         if choice=="0": return 0
-        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all","7":"web"}
+        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all","7":"web","8":"crawl"}
         if choice not in mapping: ui.warn("Invalid option."); return 2
         target=input("Target (domain, IP or URL): ").strip()
         if not target: ui.warn("A target is required."); return 2

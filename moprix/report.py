@@ -46,6 +46,21 @@ def to_markdown(data: dict) -> str:
             lines += [f"- PASS: {x}" for x in w.get("passed",[])]
             lines += [f"- Note: {x}" for x in w.get("observations",[])]
         lines.append("")
+    cr=data.get("crawl")
+    if cr:
+        lines += ["## Web surface discovery",""]
+        lines += [f"- Pages visited: {cr.get('pages_visited',0)}; forms found: {len(cr.get('forms',[]))}; parameter names: {len(cr.get('parameter_names',[]))}",
+                  f"- Limits: {cr.get('limits',{})}",
+                  f"- robots.txt: HTTP {cr.get('robots',{}).get('status')}; blocked URLs: {len(cr.get('robots_blocked',[]))}",
+                  f"- Forms submitted: {cr.get('forms_submitted',0)}; redirects followed: {cr.get('redirects_followed',0)}"]
+        lines += [f"- Page: {p.get('status')} {p.get('url')} — {p.get('title','')}" for p in cr.get('pages',[])]
+        lines += [f"- Redirect: {x.get('status')} {x.get('from')} -> {x.get('to')} (not followed)" for x in cr.get('redirects',[])]
+        lines += [f"- Form: {x.get('method')} {x.get('action')} on {x.get('page')} (not submitted)" for x in cr.get('forms',[])]
+        lines += [f"- Resource: {x}" for x in cr.get('resources',[])]
+        lines += [f"- robots.txt blocked: {x}" for x in cr.get('robots_blocked',[])]
+        lines += [f"- Potentially sensitive path hint: {x.get('url')}" for x in cr.get('potentially_sensitive_paths',[])]
+        lines += [f"- Error: {x.get('url')}: {x.get('error')}" for x in cr.get('errors',[])]
+        lines.append("")
     s=data.get("subdomains")
     if s:
         lines += ["## Subdomains",""]
@@ -98,6 +113,14 @@ def to_html(data: dict) -> str:
             notes="".join("<li>"+esc(x)+"</li>" for x in w.get("observations",[]))
             content=f"<p><code>{esc(w.get('url',''))}</code> · GET {w.get('status','?')} · OPTIONS {w.get('options_status','?')} · Cookies inspected: {w.get('cookies_checked',0)}</p><table><tr><th>Severity</th><th>Check</th><th>Detail</th><th>Recommendation</th></tr>{rows or '<tr><td colspan=4>No findings recorded.</td></tr>'}</table><ul>{notes}</ul>"
         cards.append("<section><h2>Web configuration assessment</h2>"+content+"</section>")
+    cr=data.get("crawl")
+    if cr:
+        page_rows="".join("<tr><td>"+esc(str(p.get("status")))+"</td><td><code>"+esc(p.get("url",""))+"</code></td><td>"+esc(p.get("title",""))+"</td><td>"+esc(str(p.get("depth",0)))+"</td></tr>" for p in cr.get("pages",[]))
+        form_rows="".join("<tr><td>"+esc(x.get("method",""))+"</td><td><code>"+esc(x.get("action",""))+"</code></td><td>"+esc(", ".join(f.get("name","") for f in x.get("fields",[])))+"</td></tr>" for x in cr.get("forms",[]))
+        redirects="".join("<li>"+esc(str(x.get("status")))+" "+esc(x.get("from",""))+" → "+esc(x.get("to",""))+" (not followed)</li>" for x in cr.get("redirects",[]))
+        resources="".join("<li><code>"+esc(x)+"</code></li>" for x in cr.get("resources",[]))
+        content=f"<p>{cr.get('pages_visited',0)} pages visited · {len(cr.get('forms',[]))} forms found · {len(cr.get('parameter_names',[]))} parameter names · delay {cr.get('limits',{}).get('delay_seconds')}s · forms submitted: 0</p><table><tr><th>Status</th><th>Page</th><th>Title</th><th>Depth</th></tr>{page_rows or '<tr><td colspan=4>No pages visited.</td></tr>'}</table><h3>Forms (not submitted)</h3><table><tr><th>Method</th><th>Action</th><th>Field names</th></tr>{form_rows or '<tr><td colspan=3>No forms found.</td></tr>'}</table><h3>Redirects (not followed)</h3><ul>{redirects}</ul><h3>Linked resources</h3><ul>{resources}</ul><p>robots.txt HTTP {esc(str(cr.get('robots',{}).get('status')))} · URLs blocked by robots.txt: {len(cr.get('robots_blocked',[]))}</p>"
+        cards.append("<section><h2>Web surface discovery</h2>"+content+"</section>")
     s=data.get("subdomains")
     if s:
         rows="".join(f"<tr><td>{esc(x['subdomain'])}</td><td>{esc(', '.join(x['ips']))}</td></tr>" for x in s.get("found",[]))
@@ -158,6 +181,18 @@ def to_terminal(data: dict) -> str:
             out += [f"  {ui.severity(x['severity'],8)} {x['title']}: {x['detail']}" for x in w.get("findings",[])]
             out += [f"  {ui.green('PASS')} {x}" for x in w.get("passed",[])]
             out += [f"  {ui.dim('NOTE')} {x}" for x in w.get("observations",[])]
+        out.append("")
+    cr=data.get("crawl")
+    if cr:
+        out.append(ui.bold(ui.blue("== Web surface discovery ==")))
+        out.append(f"  {cr.get('pages_visited',0)} pages · {len(cr.get('forms',[]))} forms · {len(cr.get('parameter_names',[]))} parameter names · {cr.get('limits',{}).get('delay_seconds')}s delay")
+        out.append(f"  robots.txt HTTP {cr.get('robots',{}).get('status')} · blocked: {len(cr.get('robots_blocked',[]))} · forms submitted: 0")
+        out += [f"  [{p.get('status')}] {p.get('url')} — {p.get('title','')}" for p in cr.get('pages',[])]
+        out += [f"  REDIRECT (not followed) {x.get('from')} -> {x.get('to')}" for x in cr.get('redirects',[])]
+        out += [f"  FORM (not submitted) {x.get('method')} {x.get('action')}" for x in cr.get('forms',[])]
+        out += [f"  RESOURCE {x}" for x in cr.get('resources',[])]
+        out += [f"  robots.txt blocked {x}" for x in cr.get('robots_blocked',[])]
+        out += [f"  ERROR {x.get('url')}: {x.get('error')}" for x in cr.get('errors',[])]
         out.append("")
     s=data.get("subdomains")
     if s:

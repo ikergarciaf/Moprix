@@ -5,6 +5,7 @@ import socket
 import ssl
 import subprocess
 import threading
+import urllib.request
 from pathlib import Path
 
 import pytest
@@ -350,12 +351,19 @@ def test_fingerprint_detects_common_signatures(monkeypatch):
         def __exit__(self, *args): pass
         def geturl(self): return "https://example.test/"
         def read(self, size): return b"<html><head><title>Demo</title></head><body>/wp-content/themes/x</body></html>"
-    monkeypatch.setattr("moprix.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
+    monkeypatch.setattr("moprix.fingerprint._open_response", lambda *a, **k: Response())
     from moprix import fingerprint
     result = fingerprint.analyze("https://example.test")
     names = {x["name"] for x in result["technologies"]}
     assert result["title"] == "Demo"
     assert {"Nginx", "PHP", "WordPress"} <= names
+
+
+def test_http_assessment_redirect_handlers_do_not_follow(monkeypatch):
+    from moprix import headers, fingerprint
+    request = urllib.request.Request("https://example.test")
+    assert headers._NoRedirect().redirect_request(request, None, 302, "Found", {}, "https://outside.test") is None
+    assert fingerprint._NoRedirect().redirect_request(request, None, 302, "Found", {}, "https://outside.test") is None
 
 
 def test_fingerprint_html_is_bounded():
@@ -605,3 +613,120 @@ def test_pdf_report_includes_web_assessment_findings():
     findings, passed, observations = _collect(data)
     assert findings[0]["title"] == "HTTP TRACE method advertised"
     assert any(item[0] == "Web configuration checks" for item in observations)
+
+
+# ---------- bounded web crawler ----------
+
+def test_crawler_discovers_same_origin_pages_forms_and_parameters(monkeypatch):
+    from moprix import crawler
+    import urllib.parse
+    monkeypatch.setattr(crawler.time, "sleep", lambda *_: None)
+    calls = []
+    def fake_fetch(opener, url, timeout, max_bytes):
+        calls.append(url)
+        path = urllib.parse.urlsplit(url).path
+        if path == "/robots.txt":
+            body = b"User-agent: *\nDisallow: /private\nSitemap: https://site.test/sitemap.xml\n"
+            return {"status": 200, "headers": {"Content-Type": "text/plain"}, "body": body, "url": url}
+        if path == "/sitemap.xml":
+            body = b"<urlset><url><loc>https://site.test/from-map</loc></url></urlset>"
+            return {"status": 200, "headers": {"Content-Type": "application/xml"}, "body": body, "url": url}
+        if path == "/":
+            body = b'<html><head><title>Home</title><meta name="generator" content="TestCMS"></head><body><a href="/next?item=1">Next</a><a href="https://external.test/">Outside</a><a href="/private">Private</a><form action="/submit" method="POST"><input name="email"><input name="password" type="password"></form><script src="/app.js"></script></body></html>'
+            return {"status": 200, "headers": {"Content-Type": "text/html"}, "body": body, "url": url}
+        if path == "/next":
+            return {"status": 200, "headers": {"Content-Type": "text/html"}, "body": b"<html><title>Next</title></html>", "url": url}
+        if path == "/app.js":
+            return {"status": 200, "headers": {"Content-Type": "application/javascript"}, "body": b"/* app */", "url": url}
+        if path == "/from-map":
+            return {"status": 200, "headers": {"Content-Type": "text/html"}, "body": b"<html>Map</html>", "url": url}
+        return {"status": 404, "headers": {"Content-Type": "text/html"}, "body": b"", "url": url}
+    monkeypatch.setattr(crawler, "_fetch", fake_fetch)
+    result = crawler.crawl("https://site.test", max_pages=10, max_requests=10, delay=0.5)
+    assert result["pages_visited"] >= 3
+    assert "https://external.test/" not in calls
+    assert "https://site.test/private" not in calls
+    assert result["forms_submitted"] == 0
+    assert result["forms"][0]["submitted"] is False
+    assert result["forms"][0]["fields"] == [{"name": "email", "type": "text"}]
+    assert "email" in result["parameter_names"]
+    assert "https://site.test/app.js" in result["resources"]
+    # Linked assets are recorded, not fetched as crawl pages or counted against page depth.
+    assert "https://site.test/app.js" not in calls
+    assert result["robots_blocked"] == ["https://site.test/private"]
+    assert result["requests_are_sequential"] is True
+
+
+def test_crawler_observes_but_does_not_follow_redirects(monkeypatch):
+    from moprix import crawler
+    monkeypatch.setattr(crawler.time, "sleep", lambda *_: None)
+    def fake_fetch(opener, url, timeout, max_bytes):
+        if url.endswith("/robots.txt"):
+            return {"status": 404, "headers": {}, "body": b"", "url": url}
+        return {"status": 302, "headers": {"Location": "https://outside.test/login"},
+                "location": "https://outside.test/login", "body": b"", "url": url}
+    monkeypatch.setattr(crawler, "_fetch", fake_fetch)
+    result = crawler.crawl("https://site.test", max_pages=5, max_requests=5, delay=0.5)
+    assert result["redirects"][0]["followed"] is False
+    assert result["redirects"][0]["same_origin"] is False
+    assert result["redirects_followed"] == 0
+
+
+def test_crawler_max_depth_zero_does_not_visit_sitemap_pages(monkeypatch):
+    from moprix import crawler
+    monkeypatch.setattr(crawler.time, "sleep", lambda *_: None)
+    calls = []
+    def fake_fetch(opener, url, timeout, max_bytes):
+        calls.append(url)
+        if url.endswith("/robots.txt"):
+            return {"status": 200, "headers": {}, "body": b"Sitemap: https://site.test/map.xml\n", "url": url}
+        if url.endswith("/map.xml"):
+            return {"status": 200, "headers": {}, "body": b"<urlset><url><loc>https://site.test/deep</loc></url></urlset>", "url": url}
+        return {"status": 200, "headers": {"Content-Type": "text/html"}, "body": b"<html><a href='/child'>child</a></html>", "url": url}
+    monkeypatch.setattr(crawler, "_fetch", fake_fetch)
+    result = crawler.crawl("https://site.test", max_depth=0, max_pages=10, max_requests=10, delay=0.5)
+    assert result["pages_visited"] == 1
+    assert "https://site.test/deep" not in calls
+    assert "https://site.test/child" not in calls
+
+
+def test_crawler_enforces_limits_and_rejects_invalid_targets():
+    from moprix import crawler
+    with pytest.raises(ValueError):
+        crawler.crawl("ftp://site.test")
+    with pytest.raises(ValueError):
+        crawler.crawl("https://site.test", max_requests=0)
+    with pytest.raises(ValueError):
+        crawler.crawl("https://site.test", delay=0.1)
+
+
+def test_cli_crawl_command_uses_configured_limits(monkeypatch, capsys):
+    from moprix import cli
+    seen = {}
+    def fake_crawl(url, **kwargs):
+        seen.update(kwargs)
+        return {"url": url, "limits": kwargs, "pages": [], "pages_visited": 0,
+                "forms": [], "parameter_names": [], "resources": [], "redirects": [],
+                "robots": {"status": 404}, "robots_blocked": [], "errors": [],
+                "potentially_sensitive_paths": [], "requests_made": 1,
+                "forms_submitted": 0, "redirects_followed": 0}
+    monkeypatch.setattr(cli.crawler, "crawl", fake_crawl)
+    assert cli.main(["crawl", "site.test", "--max-pages", "12", "--max-depth", "3",
+                     "--max-requests", "20", "--delay", "0.5", "--json", "-q"]) == 0
+    result = json.loads(capsys.readouterr().out)
+    assert result["crawl"]["url"] == "https://site.test"
+    assert seen["max_pages"] == 12 and seen["max_depth"] == 3
+    assert seen["max_requests"] == 20 and seen["delay"] == 0.5
+
+
+def test_crawler_results_appear_in_all_report_formats():
+    data = report.build("site.test", crawl={
+        "url": "https://site.test", "limits": {"delay_seconds": 1.0},
+        "robots": {"status": 200}, "pages": [{"url": "https://site.test", "status": 200, "title": "Home", "depth": 0}],
+        "pages_visited": 1, "forms": [], "parameter_names": [], "resources": [],
+        "redirects": [], "robots_blocked": [], "errors": [], "forms_submitted": 0,
+        "redirects_followed": 0, "potentially_sensitive_paths": [],
+    })
+    assert "Web surface discovery" in report.to_markdown(data)
+    assert "Web surface discovery" in report.to_html(data)
+    assert "Web surface discovery" in report.to_terminal(data)

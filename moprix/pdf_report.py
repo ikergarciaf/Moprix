@@ -76,6 +76,19 @@ def _collect(data: dict):
             web.get("options_status", "unavailable"), web.get("redirects_followed", 0))))
         observations.extend(("HTTP methods", item) for item in web.get("observations", []))
 
+    crawl = data.get("crawl") or {}
+    if crawl:
+        observations.append(("Web surface discovery", "{} pages visited; {} forms found; {} parameter names; {} linked resources. Requests were sequential with a {} second minimum delay. Forms submitted: 0; redirects followed: 0.".format(
+            crawl.get("pages_visited", 0), len(crawl.get("forms", [])),
+            len(crawl.get("parameter_names", [])), len(crawl.get("resources", [])),
+            crawl.get("limits", {}).get("delay_seconds", "unknown"))))
+        observations.append(("Crawler scope", "Same-origin only; robots.txt HTTP {}; {} URLs excluded by robots.txt.".format(
+            crawl.get("robots", {}).get("status", "unknown"), len(crawl.get("robots_blocked", [])))))
+        for item in crawl.get("redirects", []):
+            observations.append(("Redirect observed", "{} -> {} (HTTP {}; not followed).".format(
+                item.get("from", ""), item.get("to", ""), item.get("status", ""))))
+        for item in crawl.get("errors", []):
+            observations.append(("Crawler request error", "{}: {}".format(item.get("url", ""), item.get("error", ""))))
     tls = data.get("tls") or {}
     if tls:
         if tls.get("error"):

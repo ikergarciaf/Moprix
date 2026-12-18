@@ -1,4 +1,4 @@
-.TH moprix 1 "2026" "moprix 0.8.0" "User Commands"
+.TH moprix 1 "2026" "moprix 0.9.0" "User Commands"
 .SH NAME
 moprix \- lightweight reconnaissance toolkit for authorized security testing
 .SH SYNOPSIS
@@ -10,7 +10,7 @@ moprix \- lightweight reconnaissance toolkit for authorized security testing
 .I command target
 .RI [ options ]
 .SH DESCRIPTION
-moprix performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, low-impact web configuration checks (cookies, CORS and HTTP methods), TLS certificate inspection and optional DNS subdomain discovery. Use it only against systems you own or are explicitly authorized to test.
+moprix performs TCP connect scanning, HTTP security header assessment, response-based web technology fingerprinting, low-impact web configuration checks (cookies, CORS and HTTP methods), TLS certificate inspection and optional DNS subdomain discovery and bounded same-origin web crawling. Use it only against systems you own or are explicitly authorized to test.
 .PP
 A target supplied without a command runs the quick reconnaissance profile. Running without arguments opens the interactive menu when attached to a terminal.
 .SH COMMANDS
@@ -33,6 +33,9 @@ Certificate, expiry, trust and negotiated protocol/cipher inspection.
 .B web
 Run low-impact HTTP checks for cookie attributes, CORS response behaviour and advertised methods. Sends one GET and one OPTIONS request; redirects are not followed.
 .TP
+.B crawl
+Discover same-origin pages and linked resources, parse forms and parameter names without submitting them, and inspect robots.txt and sitemap.xml. Uses sequential requests, a configurable delay and hard page/request limits. Respects robots.txt and does not follow redirects.
+.TP
 .B all
 Run standard reconnaissance modules. Subdomain discovery is opt-in with --include-subdomains.
 .TP
@@ -51,6 +54,21 @@ Worker threads.
 .TP
 .BR \-w ", " \-\-wordlist " " \fIFILE\fR
 Custom subdomain wordlist.
+.TP
+.BR \-\-max-pages " " \fIN\fR
+Maximum crawler pages (1-500; default 30).
+.TP
+.BR \-\-max-depth " " \fIN\fR
+Maximum crawler link depth (0-10; default 2).
+.TP
+.BR \-\-max-requests " " \fIN\fR
+Crawler HTTP request budget, including robots.txt and sitemap requests (1-1000; default 40).
+.TP
+.BR \-\-delay " " \fISECONDS\fR
+Minimum delay between crawler HTTP requests (0.5-60; default 1).
+.TP
+.BR \-\-insecure
+Disable TLS certificate verification for HTTP-based checks (controlled testing only).
 .TP
 .B \-\-include-subdomains
 Include DNS wordlist discovery in an all scan.

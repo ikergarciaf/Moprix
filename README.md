@@ -28,6 +28,7 @@ It is built in Python. Network reconnaissance uses the standard library; ReportL
 | IPv4 / IPv6 | Resolves hostnames and scans IPv4 or IPv6 targets |
 | HTTP assessment | Reviews security headers and explains missing or weak directives |
 | Web configuration | Checks cookie attributes, CORS behaviour and HTTP methods advertised by OPTIONS |
+| Web surface discovery | Bounded same-origin crawler with robots.txt support, forms (not submitted), links and observed resources |
 | Technology hints | Uses observable response headers and a bounded HTML sample |
 | TLS inspection | Reads certificate metadata, trust status and negotiated protocol/cipher |
 | DNS discovery | Optional wordlist-based subdomain discovery with basic wildcard filtering |
@@ -131,6 +132,12 @@ moprix headers https://example.com
 # Cookies, CORS and HTTP methods
 moprix web https://example.com
 
+# Bounded web surface discovery
+moprix crawl https://example.com
+
+# Configure crawler limits
+moprix crawl https://example.com --max-pages 50 --max-depth 3 --max-requests 60 --delay 1.5
+
 # TLS inspection on a custom port
 moprix tls example.com --port 8443
 
@@ -140,7 +147,7 @@ moprix subdomains example.com
 # Standard full scan (subdomains remain opt-in)
 moprix all example.com
 
-# Include subdomains and export an HTML report
+# Include subdomains and export a PDF report
 moprix all example.com --include-subdomains -o report.pdf
 ```
 
@@ -152,7 +159,11 @@ moprix all example.com --include-subdomains -o report.pdf
 | `--json` | Print machine-readable JSON to stdout |
 | `-p PORTS` | Select ports, e.g. `22,80,443,8000-8100` |
 | `--threads N` | Set worker count |
-| `--timeout SECONDS` | TCP connection timeout |
+| `--timeout SECONDS` | TCP connection timeout; HTTP timeout for `crawl` |
+| `--max-pages N` | Maximum crawler pages (1–500; default 30) |
+| `--max-depth N` | Maximum crawler link depth (0–10; default 2) |
+| `--max-requests N` | Crawler request budget including robots/sitemaps (1–1000; default 40) |
+| `--delay SECONDS` | Minimum crawler request interval (0.5–60; default 1) |
 | `--no-banner` | Skip banner collection |
 | `-q` | Suppress banner and status messages |
 | `--no-color` | Disable terminal colors |
@@ -162,7 +173,7 @@ Exit codes: `0` success, `1` module failure, `2` invalid usage, `130` interrupte
 
 ## Reports
 
-The PDF report is the recommended deliverable for sharing: it includes an executive summary, severity counts, findings with evidence and remediation guidance, successful checks, technical observations and limitations. HTML remains available for local browser review; JSON and Markdown support automation and further analysis. Results are reconnaissance observations and should be manually validated.
+The PDF report is the recommended deliverable for sharing: it includes an executive summary, severity counts, findings with evidence and remediation guidance, successful checks, technical observations and limitations. HTML remains available for local browser review; JSON and Markdown support automation and further analysis. Results are reconnaissance observations and should be manually validated. moprix is not anonymous: it identifies itself with its User-Agent, and the target server can log the source IP and requests.
 
 ## Interpretation and safety limits
 
@@ -172,7 +183,9 @@ The PDF report is the recommended deliverable for sharing: it includes an execut
 - Header grades are indicative; they are not a complete security rating.
 - TLS output reports the negotiated protocol, not every protocol version the server may support.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
-- The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
+- Header and fingerprint checks do not follow redirects. The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
+- The `crawl` command follows only discovered same-origin links, uses sequential requests, respects `robots.txt` when it is available, does not follow redirects or submit forms, and enforces page, depth, request, response-size and delay limits. It records linked assets but does not fetch them. It does not brute-force paths.
+- The crawler records form field names only; it does not collect submitted values or password/hidden fields.
 - CORS observations are indicators and require manual validation against the application's intended origin policy. An advertised HTTP method is not automatically a vulnerability.
 - moprix does not execute exploits, perform credential attacks, validate CVEs or run intrusive vulnerability checks.
 

@@ -67,10 +67,13 @@ Choose a scan type and enter the target. The CLI does not verify authorization: 
 moprix ports example.com
 moprix headers https://example.com
 moprix web https://example.com
+moprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
 moprix tls example.com --port 8443
 moprix subdomains example.com
 moprix all example.com --include-subdomains -o report.pdf
 ```
+
+The `crawl` command discovers same-origin links, page titles, parameter names, forms and linked resources. It parses `robots.txt` and same-origin sitemap URLs, respects robots exclusions when `robots.txt` is available, does not follow redirects or submit forms, and records linked assets without fetching them. Defaults are 30 pages, depth 2, 40 requests and a one-second delay. Configure them with `--max-pages`, `--max-depth`, `--max-requests` and `--delay` (minimum 0.5 seconds). It does not brute-force directories.
 
 The `web` command sends one GET request with a harmless test Origin and one OPTIONS request to review cookie attributes, CORS response behaviour and advertised HTTP methods. It does not follow redirects, submit forms or modify application data. An advertised method is not automatically a vulnerability.
 
@@ -87,4 +90,4 @@ Use `-o` to write a report. Supported extensions are `.pdf`, `.html`, `.json` an
 - Subdomain wordlist discovery sends DNS queries and should only be used within the authorized scope.
 - moprix does not perform exploitation, credential attacks, CVE validation or intrusive vulnerability testing.
 
-Always validate observations manually and keep written authorization and scope boundaries for every engagement.
+moprix does not provide anonymity: it identifies itself through its User-Agent, and the target server can log the source IP and requests. Always validate observations manually and keep written authorization and scope boundaries for every engagement.

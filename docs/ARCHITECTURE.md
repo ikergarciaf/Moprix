@@ -2,65 +2,66 @@
 
 ## Purpose
 
-moprix is designed for the initial, non-intrusive reconnaissance stage of an authorized security assessment. It collects a compact set of observations that help an operator understand exposed services and web-facing configuration before deeper manual testing.
+moprix is a bounded reconnaissance toolkit for the initial stage of an authorized security assessment. It collects externally observable information about TCP services, HTTP configuration, TLS, DNS names and linked web content.
 
-It is not a vulnerability scanner, exploit framework or replacement for Nmap.
+It is not a vulnerability scanner, exploit framework, anonymity tool or replacement for Nmap. Results are clues that require manual validation.
 
 ## Execution flow
 
-1. **Input and authorization** — the CLI normalizes a domain, IP address or URL and requires explicit authorization confirmation.
-2. **Target resolution** — the TCP scanner resolves the target using the system resolver and supports IPv4 and IPv6 addresses.
-3. **Service discovery** — TCP connect attempts identify reachable ports. Services that speak first may provide a banner. Plaintext HTTP HEAD probes are restricted to common HTTP ports; HTTPS ports use TLS-aware HTTP clients.
-4. **Web assessment** — when a web endpoint is identified, moprix checks HTTP security headers and gathers response-based technology hints from headers and a bounded response sample.
-5. **TLS inspection** — recognized TLS endpoints are inspected for certificate metadata, trust status and the negotiated protocol and cipher.
-6. **Optional DNS discovery** — subdomain wordlist enumeration is a separate command and is opt-in in the standard full profile.
-7. **Reporting** — modules return structured dictionaries. The report layer renders terminal, JSON, Markdown or standalone HTML output.
+1. **Target input** — the CLI accepts a domain, IP address or URL. It does not verify ownership, authorization or the agreed scope.
+2. **TCP discovery** — a TCP connect scan checks the selected ports, identifies common services and may collect a short banner. HTTP HEAD probes are restricted to recognized plaintext web ports.
+3. **HTTP assessment** — header checks and response-based technology fingerprinting inspect HTTP responses. The `web` command sends one GET request with a test Origin and one OPTIONS request to review cookie attributes, CORS behaviour and advertised methods.
+4. **Web surface discovery** — `crawl` requests `robots.txt`, optionally reads same-origin sitemap URLs, then follows discovered same-origin links within configured page, depth, request, response-size and timeout limits. Requests are sequential and paced. It records linked assets without fetching them as crawl pages, records form metadata without submitting forms, and observes redirects without following them.
+5. **TLS inspection** — the TLS module reports certificate metadata, trust status and the protocol/cipher negotiated by the inspection connection.
+6. **Optional DNS discovery** — wordlist-based subdomain resolution is a separate command and is opt-in in the standard full profile.
+7. **Reporting** — structured results can be rendered as terminal output, JSON, Markdown, standalone HTML or PDF.
 
 ## Usage profiles
 
 | Entry point | Intended use | Modules |
 |---|---|---|
-| `moprix TARGET` / `quick` | Fast first look | Common TCP ports, web headers and technology hints, TLS when detected |
+| `moprix TARGET` / `quick` | Fast first look | Common TCP ports, HTTP headers and technology hints, TLS when detected |
 | `moprix` | Guided operation | Interactive selection of a profile or module |
-| Advanced subcommands | Focused assessment and scripting | Ports, headers, subdomains, TLS or standard full scan |
-
-Subdomain enumeration is not included in quick mode and must be requested explicitly in the full profile. This keeps the default workflow predictable and avoids generating unnecessary DNS traffic.
+| Focused subcommands | Specific checks | Ports, headers, web configuration, crawler, subdomains or TLS |
+| `all` | Standard combined assessment | TCP, HTTP and TLS checks; DNS subdomains only with `--include-subdomains` |
 
 ## Module boundaries
 
-- `cli.py` — argument parsing, authorization gate and orchestration.
-- `ports.py` — TCP connection scanning, service labels and conservative banner collection.
+- `cli.py` — argument parsing and orchestration; it does not enforce authorization.
+- `ports.py` — TCP connect scanning, service labels and conservative banner collection.
 - `headers.py` — HTTP security-header checks and indicative scoring.
+- `web_assessment.py` — cookie, CORS and HTTP method observations.
 - `fingerprint.py` — bounded HTTP response sampling and technology signatures.
-- `tls.py` — certificate metadata, verification result and negotiated TLS properties.
-- `subdomains.py` — wordlist loading, DNS resolution and wildcard filtering.
-- `report.py` — structured output renderers.
-- `ui.py` — terminal formatting, status messages and progress display.
+- `crawler.py` — same-origin link discovery, robots/sitemap parsing, form metadata and linked resource inventory.
+- `tls.py` — certificate metadata, trust result and negotiated TLS properties.
+- `subdomains.py` — wordlist loading, DNS resolution and heuristic wildcard filtering.
+- `report.py` and `pdf_report.py` — terminal, JSON, Markdown, HTML and PDF output.
 
-The modules are intentionally small and return structured data so that CLI output, reports and tests can evolve independently.
+## Low-impact and privacy behaviour
 
-## Safety and reliability choices
-
-- Every scan requires an explicit authorization flag; interactive mode asks the operator to type `YES`.
-- Port range endpoints are validated before expanding ranges.
-- TCP connect timeouts and capped worker pools prevent unbounded connection waits or thread creation (500 TCP workers and 100 DNS workers maximum).
-- Active plaintext HTTP probes are restricted to common HTTP ports rather than sent to arbitrary open services.
-- Technology fingerprinting reads at most 64 KiB of response content and labels matches with their evidence source.
-- HTML report values are escaped before rendering.
-- Subdomain discovery is opt-in in the full profile.
-- No exploit execution, credential attacks, CVE claims or intrusive vulnerability checks are performed.
+- HTTP modules identify themselves with a moprix User-Agent; they do not impersonate a browser.
+- The crawler uses sequential requests, a configurable delay (minimum 0.5 seconds), a request budget and response-size/timeout limits.
+- The crawler stays on the starting origin, respects published robots.txt exclusions, does not submit forms, does not follow redirects, and does not brute-force paths.
+- Linked assets are recorded as metadata; they are not downloaded by the crawler.
+- Subdomain enumeration is opt-in in the full profile.
+- There is no proxy rotation, identity spoofing, WAF/IDS evasion or anonymity guarantee. Target servers and network providers can still record source IP, timestamps, request paths and User-Agent.
+- The CLI does not verify authorization or technically enforce the scope. The operator must obtain permission and configure a suitable target.
 
 ## Interpretation limits
 
-moprix reports observations, not proof of security or vulnerability.
+moprix reports observations, not proof that a vulnerability exists or that a system is secure.
 
-- A service banner can be hidden, altered or misleading.
-- Technology signatures can produce false positives and should be manually validated.
-- Header grades are indicative and do not replace a complete application security review.
-- TLS output describes the protocol negotiated for the inspection connection. It does not enumerate every protocol version the server may support.
-- Wildcard DNS filtering is heuristic and may not perfectly classify complex DNS setups.
-- Parsing details from certificates that fail normal verification currently relies on a private CPython SSL helper; the supported Python matrix is tested in CI, but this remains a compatibility risk.
+- TCP connect scanning is not a SYN scan; firewalls and rate limits can affect results.
+- Open ports are not vulnerabilities by themselves. Banners may be hidden, altered or misleading.
+- Technology signatures can produce false positives.
+- Header grades are indicative, not a complete application security rating.
+- CORS and advertised HTTP methods require manual interpretation in the context of the application's intended policy.
+- TLS reports the negotiated protocol and cipher for the inspection connection; it does not enumerate every protocol version or cipher the endpoint supports. Certificate trust evaluation performs a second handshake.
+- DNS wildcard filtering is heuristic. Wordlist results are not exhaustive.
+- The crawler only sees pages reachable through discovered links or supported sitemap entries within its budgets. JavaScript-rendered routes, authenticated areas, unlinked paths, forms requiring interaction and content blocked by robots.txt may not be discovered.
+- HTTP checks may encounter redirects or server-specific behaviour; findings should be confirmed manually.
+- moprix does not exploit vulnerabilities, perform credential attacks, validate CVEs or certify security.
 
 ## Testing strategy
 
-Tests use local TCP, HTTP and TLS services and mocked DNS/HTTP responses. They cover port parsing, safe banner behavior, IPv6 loopback where available, header scoring, TLS evaluation, report escaping, technology signatures and CLI workflows. CI tests Python 3.9–3.13, builds the package and runs a Windows smoke-test job.
+Tests use local TCP, HTTP and TLS services and mocked DNS/HTTP responses. CI tests Python 3.9–3.13, builds the package and runs a Windows smoke-test job. These tests validate implemented behaviour but cannot guarantee compatibility with every network, server, proxy or operating system configuration.
