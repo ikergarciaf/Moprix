@@ -57,7 +57,7 @@ def _request(url: str, method: str = "GET", headers: dict | None = None,
         return {"error": str(exc)}
     try:
         return {
-            "status": getattr(response, "status", response.code),
+            "status": getattr(response, "status", None) or getattr(response, "code", None),
             "headers": response.headers,
             "url": response.geturl(),
         }
@@ -101,7 +101,7 @@ def _cors_findings(headers) -> tuple[list[dict], list[str]]:
     if allow_origin == "*":
         if allow_credentials == "true":
             findings.append({
-                "severity": "high", "title": "CORS wildcard with credentials",
+                "severity": "medium", "title": "CORS wildcard with credentials",
                 "detail": "The response combines Access-Control-Allow-Origin: * with Access-Control-Allow-Credentials: true. Browsers reject this combination for credentialed access, but it indicates an inconsistent CORS policy.",
                 "evidence": "Observed Access-Control-Allow-Origin: * and Access-Control-Allow-Credentials: true.",
                 "recommendation": "Use an explicit allowlist of trusted origins and return Access-Control-Allow-Credentials only when required.",
