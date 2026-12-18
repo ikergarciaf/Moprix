@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0
+
+- Added a same-origin web crawler for discovered links, page titles, forms and parameter names, technology hints, linked resources, redirects, robots.txt and sitemap.xml.
+- Added strict page, depth, request, response-size, timeout and inter-request delay limits; requests are sequential and forms are never submitted.
+- Respects robots.txt, stays within the starting origin, and observes redirects without following them.
+- Added crawler results to terminal, Markdown, HTML and PDF reports, with regression tests and bilingual user guidance.
+
+
 ## 0.8.0
 
 - Added a focused web configuration command for cookie security attributes, CORS response behaviour and HTTP methods advertised by OPTIONS.
