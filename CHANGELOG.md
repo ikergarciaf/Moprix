@@ -33,7 +33,7 @@
 - Rebranded the project as moprix and renamed the Python package and command to `moprix`.
 - Replaced the terminal artwork with a compact, high-contrast text banner that keeps moprix readable in Windows, Linux and macOS terminals.
 - Added a plain-text banner reference under `docs/banner.txt` and aligned the man page, completions, Docker image, documentation and CI with the new identity.
-- Kept the standard-library-only runtime and the explicit authorization gate.
+- Kept the core network modules based on the Python standard library; PDF generation uses ReportLab. Authorization remains an operator responsibility and is documented in the CLI guidance.
 
 ## 0.4.0
 
