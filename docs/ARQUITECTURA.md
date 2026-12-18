@@ -10,9 +10,9 @@ No es un escáner de vulnerabilidades, un framework de explotación, una herrami
 
 1. **Entrada del objetivo** — la CLI acepta un dominio, una IP o una URL. No verifica la propiedad, la autorización ni el alcance acordado.
 2. **Descubrimiento TCP** — realiza conexiones TCP a los puertos seleccionados, identifica servicios comunes y puede recoger un banner breve. Las sondas HTTP HEAD en claro se limitan a puertos web reconocidos.
-3. **Evaluación HTTP** — las comprobaciones de cabeceras y la identificación tecnológica analizan respuestas HTTP. El comando `web` envía una petición GET con un Origin de prueba y otra OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados.
+3. **Evaluación HTTP** — las comprobaciones de cabeceras y la identificación tecnológica analizan respuestas HTTP sin seguir redirecciones. El comando `web` envía una petición GET con un Origin de prueba y otra OPTIONS para revisar atributos de cookies, comportamiento CORS y métodos anunciados.
 4. **Descubrimiento de superficie web** — `crawl` solicita `robots.txt`, puede leer sitemaps del mismo origen y sigue enlaces internos descubiertos dentro de los límites configurados de páginas, profundidad, peticiones, tamaño de respuesta y tiempo de espera. Las peticiones son secuenciales y espaciadas. Registra recursos enlazados sin descargarlos como páginas, recoge metadatos de formularios sin enviarlos y observa redirecciones sin seguirlas.
-5. **Inspección TLS** — informa de metadatos del certificado, estado de confianza y protocolo/cifrado negociados en esa conexión.
+5. **Inspección TLS** — informa de metadatos del certificado, estado de confianza y protocolo/cifrado negociados. Utiliza un primer handshake sin verificar para leer el certificado y un segundo handshake verificado para evaluar la confianza.
 6. **Descubrimiento DNS opcional** — la resolución de subdominios mediante wordlist es un comando independiente y se activa expresamente en el perfil completo.
 7. **Informes** — los resultados estructurados se representan en terminal, JSON, Markdown, HTML independiente o PDF.
 
@@ -56,7 +56,7 @@ moprix informa de observaciones; no demuestra que exista una vulnerabilidad ni q
 - Las firmas tecnológicas pueden producir falsos positivos.
 - Las calificaciones de cabeceras son orientativas y no constituyen una evaluación completa de seguridad de aplicaciones.
 - CORS y los métodos HTTP anunciados requieren interpretación manual según la política prevista por la aplicación.
-- TLS informa del protocolo y cifrado negociados en una conexión; no enumera todas las versiones o cifrados que admite el endpoint.
+- TLS informa del protocolo y cifrado negociados; no enumera todas las versiones o cifrados que admite el endpoint. La evaluación de confianza realiza un segundo handshake.
 - El filtrado DNS wildcard es heurístico. Los resultados de la wordlist no son exhaustivos.
 - El crawler solo descubre páginas accesibles mediante enlaces encontrados o entradas de sitemap compatibles dentro de sus presupuestos. Puede no descubrir rutas generadas por JavaScript, áreas autenticadas, rutas sin enlaces, contenido que requiere interacción con formularios o contenido excluido por robots.txt.
 - Las comprobaciones HTTP pueden encontrar redirecciones o comportamientos específicos del servidor; los hallazgos deben confirmarse manualmente.
