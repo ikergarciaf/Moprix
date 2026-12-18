@@ -25,7 +25,8 @@ _moprix() {
         'ports:TCP port scan with banner grabbing'
         'headers:HTTP security header audit'
         'subdomains:DNS subdomain discovery'
-        'tls:TLS and certificate inspection'\n        'web:Cookies, CORS and HTTP method checks'
+        'tls:TLS and certificate inspection'
+        'web:Cookies, CORS and HTTP method checks'
         'all:Run standard modules (subdomains opt-in)'
         'completion:Print shell completion script'
     )
