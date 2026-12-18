@@ -215,8 +215,8 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
     pages, forms, parameters, resources, redirects, errors = [], [], set(), set(), [], []
     sensitive_hints, robots_blocked = [], []
 
-    def enqueue(candidate, depth):
-        normal = _normalise(candidate)
+    def enqueue(candidate, depth, base=None):
+        normal = _normalise(candidate, base)
         if normal and _same_origin(normal, origin):
             parameters.update(k for k, _ in urllib.parse.parse_qsl(urllib.parse.urlsplit(normal).query, keep_blank_values=True))
             if normal not in seen:
@@ -295,7 +295,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
                 resources.add(absolute)
                 enqueue(absolute, depth + 1)
         if depth < max_depth:
-            for link in parser.links: enqueue(link, depth + 1)
+            for link in parser.links: enqueue(link, depth + 1, current)
 
     return {
         "url": start_url, "origin": "{}://{}:{}".format(*origin),
