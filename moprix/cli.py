@@ -94,6 +94,9 @@ def run(args: argparse.Namespace,host: str) -> dict:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
             sections["headers"]=headers.audit(url,verify_tls=not getattr(args,"insecure",False))
             sections["fingerprint"]=fingerprint.analyze(url,verify_tls=not getattr(args,"insecure",False))
+            if cmd=="all":
+                ui.status(f"Checking cookies, CORS and HTTP methods on {url}...",quiet)
+                sections["web"]=web_assessment.audit(url,verify_tls=not getattr(args,"insecure",False))
         elif cmd!="headers": skipped.append("headers: no web port detected")
     if cmd=="subdomains" or (cmd=="all" and args.include_subdomains):
         if is_ip(host):
