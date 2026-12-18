@@ -643,6 +643,8 @@ def test_crawler_discovers_same_origin_pages_forms_and_parameters(monkeypatch):
     assert result["forms"][0]["fields"] == [{"name": "email", "type": "text"}]
     assert "email" in result["parameter_names"]
     assert "https://site.test/app.js" in result["resources"]
+    # Linked assets are recorded, not fetched as crawl pages or counted against page depth.
+    assert "https://site.test/app.js" not in calls
     assert result["robots_blocked"] == ["https://site.test/private"]
     assert result["requests_are_sequential"] is True
 
