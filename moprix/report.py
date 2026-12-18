@@ -46,24 +46,6 @@ def to_markdown(data: dict) -> str:
             lines += [f"- PASS: {x}" for x in w.get("passed",[])]
             lines += [f"- Note: {x}" for x in w.get("observations",[])]
         lines.append("")
-    w=data.get("web")
-    if w:
-        if w.get("error"): content="<p class='error'>"+esc(w["error"])+"</p>"
-        else:
-            rows="".join("<tr><td>"+esc(x.get("severity","info").upper())+"</td><td>"+esc(x.get("title",""))+"</td><td>"+esc(x.get("detail",""))+"</td><td>"+esc(x.get("recommendation",""))+"</td></tr>" for x in w.get("findings",[]))
-            notes="".join("<li>"+esc(x)+"</li>" for x in w.get("observations",[]))
-            content=f"<p><code>{esc(w.get('url',''))}</code> · GET {w.get('status','?')} · OPTIONS {w.get('options_status','?')} · Cookies inspected: {w.get('cookies_checked',0)}</p><table><tr><th>Severity</th><th>Check</th><th>Detail</th><th>Recommendation</th></tr>{rows or '<tr><td colspan=4>No findings recorded.</td></tr>'}</table><ul>{notes}</ul>"
-        cards.append("<section><h2>Web configuration assessment</h2>"+content+"</section>")
-    w=data.get("web")
-    if w:
-        out.append(ui.bold(ui.blue("== Web configuration assessment ==")))
-        if w.get("error"): out.append(ui.red("  "+w["error"]))
-        else:
-            out.append(f"  {w.get('url')} · GET {w.get('status')} · OPTIONS {w.get('options_status')}")
-            out += [f"  {ui.severity(x['severity'],8)} {x['title']}: {x['detail']}" for x in w.get("findings",[])]
-            out += [f"  {ui.green('PASS')} {x}" for x in w.get("passed",[])]
-            out += [f"  {ui.dim('NOTE')} {x}" for x in w.get("observations",[])]
-        out.append("")
     s=data.get("subdomains")
     if s:
         lines += ["## Subdomains",""]
@@ -108,6 +90,14 @@ def to_html(data: dict) -> str:
             rows="".join("<tr><td>"+esc(x["severity"].upper())+"</td><td>"+esc(x["header"])+"</td><td>"+esc(x["status"])+"</td><td>"+esc(x["detail"])+"</td></tr>" for x in h.get("findings",[]))
             content=f"<p><strong>Grade {esc(h['grade'])}</strong> · {h['score']}/100 · HTTP {h.get('status','?')} · <code>{esc(h.get('url',''))}</code></p><table><tr><th>Severity</th><th>Header</th><th>Status</th><th>Detail</th></tr>{rows or '<tr><td colspan=4>No findings.</td></tr>'}</table>"
         cards.append("<section><h2>HTTP security headers</h2>"+content+"</section>")
+    w=data.get("web")
+    if w:
+        if w.get("error"): content="<p class='error'>"+esc(w["error"])+"</p>"
+        else:
+            rows="".join("<tr><td>"+esc(x.get("severity","info").upper())+"</td><td>"+esc(x.get("title",""))+"</td><td>"+esc(x.get("detail",""))+"</td><td>"+esc(x.get("recommendation",""))+"</td></tr>" for x in w.get("findings",[]))
+            notes="".join("<li>"+esc(x)+"</li>" for x in w.get("observations",[]))
+            content=f"<p><code>{esc(w.get('url',''))}</code> · GET {w.get('status','?')} · OPTIONS {w.get('options_status','?')} · Cookies inspected: {w.get('cookies_checked',0)}</p><table><tr><th>Severity</th><th>Check</th><th>Detail</th><th>Recommendation</th></tr>{rows or '<tr><td colspan=4>No findings recorded.</td></tr>'}</table><ul>{notes}</ul>"
+        cards.append("<section><h2>Web configuration assessment</h2>"+content+"</section>")
     s=data.get("subdomains")
     if s:
         rows="".join(f"<tr><td>{esc(x['subdomain'])}</td><td>{esc(', '.join(x['ips']))}</td></tr>" for x in s.get("found",[]))
@@ -158,6 +148,16 @@ def to_terminal(data: dict) -> str:
             color=ui.green if h["grade"] in "AB" else ui.yellow if h["grade"]=="C" else ui.red
             out.append(f"  {h['url']} -> grade {color(h['grade'])} ({h['score']}/100)")
             for x in h["findings"]: out.append(f"  {ui.severity(x['severity'],8)} {x['header']} {x['status']}: {x['detail']}")
+        out.append("")
+    w=data.get("web")
+    if w:
+        out.append(ui.bold(ui.blue("== Web configuration assessment ==")))
+        if w.get("error"): out.append(ui.red("  "+w["error"]))
+        else:
+            out.append(f"  {w.get('url')} · GET {w.get('status')} · OPTIONS {w.get('options_status')}")
+            out += [f"  {ui.severity(x['severity'],8)} {x['title']}: {x['detail']}" for x in w.get("findings",[])]
+            out += [f"  {ui.green('PASS')} {x}" for x in w.get("passed",[])]
+            out += [f"  {ui.dim('NOTE')} {x}" for x in w.get("observations",[])]
         out.append("")
     s=data.get("subdomains")
     if s:
