@@ -83,7 +83,9 @@ def run(args: argparse.Namespace,host: str) -> dict:
         progress.close()
     open_list=sections.get("ports",{}).get("open_ports",[])
     open_numbers={p["port"] for p in open_list}
-    if cmd=="web":\n        ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)\n        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))\n    if cmd=="headers" or cmd in ("quick","all"):
+    if cmd=="web":
+        ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)
+        sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))\n    if cmd=="headers" or cmd in ("quick","all"):
         url=args.target if cmd=="headers" else pick_web_url(host,open_list)
         if url:
             ui.status(f"Auditing HTTP security headers on {url}...",quiet)
