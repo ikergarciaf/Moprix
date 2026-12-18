@@ -47,7 +47,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp=sub.add_parser("web",help="Low-impact web configuration checks (cookies, CORS and HTTP methods)")
     common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp=sub.add_parser("crawl",help="Bounded same-origin web surface discovery")
-    common(sp); sp.add_argument("--max-pages",type=int,default=30,help="Maximum HTML/resource URLs to visit (1-500)")
+    common(sp); sp.add_argument("--max-pages",type=int,default=30,help="Maximum HTML pages to visit (1-500)")
     sp.add_argument("--max-depth",type=int,default=2,help="Maximum link depth (0-10)")
     sp.add_argument("--max-requests",type=int,default=40,help="Hard HTTP request budget including robots.txt and sitemaps (1-1000)")
     sp.add_argument("--delay",type=float,default=1.0,help="Minimum seconds between HTTP requests (0.5-60)")
