@@ -66,13 +66,13 @@ Choose a scan type and enter the target. The CLI does not verify authorization: 
 ```bash
 moprix ports example.com
 moprix headers https://example.com
-moprix web https://example.com
+moprix web https://example.com\nmoprix crawl https://example.com --max-pages 30 --max-depth 2 --max-requests 40 --delay 1
 moprix tls example.com --port 8443
 moprix subdomains example.com
 moprix all example.com --include-subdomains -o report.pdf
 ```
 
-The `web` command sends one GET request with a harmless test Origin and one OPTIONS request to review cookie attributes, CORS response behaviour and advertised HTTP methods. It does not follow redirects, submit forms or modify application data. An advertised method is not automatically a vulnerability.
+The `crawl` command discovers same-origin links, page titles, parameter names, forms and linked resources. It parses `robots.txt` and `sitemap.xml`, respects robots exclusions, does not follow redirects or submit forms. Defaults are 30 pages, depth 2, 40 requests and a one-second delay. Configure them with `--max-pages`, `--max-depth`, `--max-requests` and `--delay` (minimum 0.5 seconds). It does not brute-force directories.\n\nThe `web` command sends one GET request with a harmless test Origin and one OPTIONS request to review cookie attributes, CORS response behaviour and advertised HTTP methods. It does not follow redirects, submit forms or modify application data. An advertised method is not automatically a vulnerability.
 
 ## Reports
 
