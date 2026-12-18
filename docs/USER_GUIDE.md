@@ -90,4 +90,4 @@ Use `-o` to write a report. Supported extensions are `.pdf`, `.html`, `.json` an
 - Subdomain wordlist discovery sends DNS queries and should only be used within the authorized scope.
 - moprix does not perform exploitation, credential attacks, CVE validation or intrusive vulnerability testing.
 
-Always validate observations manually and keep written authorization and scope boundaries for every engagement.
+moprix does not provide anonymity: it identifies itself through its User-Agent, and the target server can log the source IP and requests. Always validate observations manually and keep written authorization and scope boundaries for every engagement.
