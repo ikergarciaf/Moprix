@@ -174,31 +174,39 @@ def _sitemap_urls(opener, sitemap_url: str, origin, timeout: float, max_bytes: i
 
 def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
           delay: float = 1.0, timeout: float = 5.0, max_bytes: int = 1_000_000,
-          verify_tls: bool = True, max_redirects: int = 3) -> dict:
+          verify_tls: bool = True) -> dict:
     """Discover same-origin links and metadata without submitting forms."""
-    start = _normalise(url)
-    if not start: raise ValueError("Invalid crawler URL.")
-    origin = _origin(start)
+    start_url = _normalise(url)
+    if not start_url: raise ValueError("Invalid crawler URL.")
+    origin = _origin(start_url)
     if max_pages < 1 or max_pages > 500: raise ValueError("max_pages must be between 1 and 500.")
     if max_depth < 0 or max_depth > 10: raise ValueError("max_depth must be between 0 and 10.")
     if delay < 0.5 or delay > 60: raise ValueError("delay must be between 0.5 and 60 seconds.")
     if timeout <= 0 or max_bytes < 1024: raise ValueError("timeout must be positive and max_bytes at least 1024.")
 
     opener = _opener(verify_tls)
-    last_request = 0.0\n    def paced_fetch(request_url):\n        nonlocal last_request\n        wait = delay - (time.monotonic() - last_request)\n        if last_request and wait > 0: time.sleep(wait)\n        response = _fetch(opener, request_url, timeout, max_bytes)\n        last_request = time.monotonic()\n        return response\n\n    robots, robots_info = _robots(paced_fetch, start, origin)
-    sitemap_seeds = []
-    sitemap_results = []
+    last_request = 0.0
+
+    def paced_fetch(request_url):
+        nonlocal last_request
+        wait = delay - (time.monotonic() - last_request)
+        if last_request and wait > 0:
+            time.sleep(wait)
+        response = _fetch(opener, request_url, timeout, max_bytes)
+        last_request = time.monotonic()
+        return response
+
+    robots, robots_info = _robots(paced_fetch, start_url, origin)
+    sitemap_seeds, sitemap_results = [], []
     for sitemap in robots_info["sitemaps"][:5]:
         urls, status = _sitemap_urls(paced_fetch, sitemap, origin)
         sitemap_seeds.extend(urls)
         sitemap_results.append({"url": sitemap, "status": status, "urls_found": len(urls)})
 
-    queue = deque([(start, 0)])
+    queue = deque([(start_url, 0)])
     seen = set()
     pages, forms, parameters, resources, redirects, errors = [], [], set(), set(), [], []
-    sensitive_hints = []
-    last_request = 0.0
-    robots_blocked = []
+    sensitive_hints, robots_blocked = [], []
 
     def enqueue(candidate, depth):
         normal = _normalise(candidate)
@@ -210,48 +218,54 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
 
     while queue and len(pages) < max_pages:
         current, depth = queue.popleft()
-        if current in seen: continue
+        if current in seen:
+            continue
         seen.add(current)
         if not robots.can_fetch(USER_AGENT, current):
             robots_blocked.append(current)
             continue
-        wait = delay - (time.monotonic() - last_request)
-        if last_request and wait > 0: time.sleep(wait)
-        result = _fetch(opener, current, timeout, max_bytes)
-        last_request = time.monotonic()
+        result = paced_fetch(current)
         if result.get("error"):
             errors.append({"url": current, "error": result["error"]})
             continue
-        final_url = _normalise(result.get("url") or current)
-        if not final_url or not _same_origin(final_url, origin):
-            errors.append({"url": current, "error": "Redirect left the original origin; destination was not crawled."})
+
+        status = result.get("status") or 0
+        if 300 <= status < 400:
+            location = result.get("location") or ""
+            destination = _normalise(location, current) if location else None
+            redirects.append({"from": current, "to": destination or location or "unknown",
+                              "status": status, "followed": False,
+                              "same_origin": bool(destination and _same_origin(destination, origin))})
             continue
-        if final_url != current:
-            redirects.append({"from": current, "to": final_url, "status": result.get("status")})
+
         content_type = (result["headers"].get("Content-Type") or "").lower()
-        page = {"url": current, "final_url": final_url, "status": result.get("status"),
-                "content_type": content_type, "depth": depth,
-                "bytes_read": len(result.get("body", b"")), "truncated": result.get("truncated", False)}
+        page = {"url": current, "status": status, "content_type": content_type,
+                "depth": depth, "bytes_read": len(result.get("body", b"")),
+                "truncated": result.get("truncated", False)}
         pages.append(page)
         if any(hint in urllib.parse.urlsplit(current).path.lower() for hint in SENSITIVE_HINTS):
             sensitive_hints.append({"url": current, "note": "URL contains a potentially sensitive naming hint; content was not inspected for secrets."})
         if "html" not in content_type and "xhtml" not in content_type:
             continue
+
         parser = _PageParser()
-        try: parser.feed(result["body"].decode("utf-8", "replace"))
-        except Exception: continue
+        try:
+            parser.feed(result["body"].decode("utf-8", "replace"))
+        except Exception:
+            continue
         page["title"] = " ".join("".join(parser.title_parts).split())[:200]
         page["links_found"] = len(parser.links)
         page["forms_found"] = len(parser.forms)
         page["technology_hints"] = sorted(parser.technologies)
+
         for form in parser.forms:
-            action = _normalise(form["action"], final_url) if form["action"] else final_url
+            action = _normalise(form["action"], current) if form["action"] else current
             forms.append({"page": current, "method": form["method"],
                           "action": action if action and _same_origin(action, origin) else "external-or-invalid",
                           "fields": form["fields"], "submitted": False})
         parameters.update(parser.parameters)
         for resource in parser.resources:
-            absolute = _normalise(resource, final_url)
+            absolute = _normalise(resource, current)
             if absolute and _same_origin(absolute, origin):
                 resources.add(absolute)
                 enqueue(absolute, depth + 1)
@@ -260,7 +274,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
                 enqueue(link, depth + 1)
 
     return {
-        "url": start, "origin": "{}://{}:{}".format(*origin),
+        "url": start_url, "origin": "{}://{}:{}".format(*origin),
         "limits": {"max_pages": max_pages, "max_depth": max_depth, "delay_seconds": delay,
                    "timeout_seconds": timeout, "max_bytes_per_response": max_bytes},
         "robots": robots_info, "sitemaps": sitemap_results,
@@ -268,5 +282,5 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         "parameter_names": sorted(parameters), "resources": sorted(resources),
         "redirects": redirects, "robots_blocked": robots_blocked,
         "potentially_sensitive_paths": sensitive_hints, "errors": errors,
-        "requests_are_sequential": True, "forms_submitted": 0,\n        "redirects_followed": 0,
+        "requests_are_sequential": True, "forms_submitted": 0, "redirects_followed": 0,
     }
