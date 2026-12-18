@@ -135,7 +135,7 @@ def interactive() -> int:
         print("Use 'moprix --help' or run 'moprix example.com' for quick reconnaissance.")
         return 0
     print(ui.cyan(BANNER.format(v=__version__)))
-    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  7) Web configuration checks\n  0) Exit")
+    print("  1) Quick reconnaissance\n  2) TCP port scan\n  3) HTTP security headers\n  4) Subdomain discovery\n  5) TLS inspection\n  6) Standard full scan\n  7) Web configuration checks\n  8) Web surface discovery (crawler)\n  0) Exit")
     try:
         choice=input("\nSelect an option: ").strip()
         if choice=="0": return 0
