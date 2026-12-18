@@ -49,6 +49,7 @@ def build_parser() -> argparse.ArgumentParser:
     sp=sub.add_parser("crawl",help="Bounded same-origin web surface discovery")
     common(sp); sp.add_argument("--max-pages",type=int,default=30,help="Maximum HTML/resource URLs to visit (1-500)")
     sp.add_argument("--max-depth",type=int,default=2,help="Maximum link depth (0-10)")
+    sp.add_argument("--max-requests",type=int,default=40,help="Hard HTTP request budget including robots.txt and sitemaps (1-1000)")
     sp.add_argument("--delay",type=float,default=1.0,help="Minimum seconds between HTTP requests (0.5-60)")
     sp.add_argument("--timeout",type=float,default=5.0,help="HTTP request timeout in seconds")
     sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
@@ -94,7 +95,7 @@ def run(args: argparse.Namespace,host: str) -> dict:
     if cmd=="crawl":
         crawl_url=args.target if "://" in args.target else "https://"+args.target
         ui.status(f"Discovering same-origin web surface on {crawl_url}...",quiet)
-        sections["crawl"]=crawler.crawl(crawl_url,max_pages=args.max_pages,max_depth=args.max_depth,delay=args.delay,timeout=args.timeout,verify_tls=not args.insecure)
+        sections["crawl"]=crawler.crawl(crawl_url,max_pages=args.max_pages,max_depth=args.max_depth,max_requests=args.max_requests,delay=args.delay,timeout=args.timeout,verify_tls=not args.insecure)
     if cmd=="web":
         ui.status(f"Checking cookies, CORS and HTTP methods on {args.target}...",quiet)
         sections["web"]=web_assessment.audit(args.target,verify_tls=not getattr(args,"insecure",False))
