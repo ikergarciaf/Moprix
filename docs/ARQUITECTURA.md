@@ -30,7 +30,8 @@ La enumeración de subdominios no se incluye en el modo rápido y debe solicitar
 
 - `cli.py` — argumentos, autorización y orquestación.
 - `ports.py` — conexiones TCP, etiquetas de servicio y recogida prudente de banners.
-- `headers.py` — revisión de cabeceras HTTP y puntuación orientativa.\n- `web_assessment.py` — comprobaciones de cookies, CORS y métodos HTTP con peticiones limitadas.
+- `headers.py` — revisión de cabeceras HTTP y puntuación orientativa.
+- `web_assessment.py` — comprobaciones de cookies, CORS y métodos HTTP con peticiones limitadas.
 - `fingerprint.py` — muestreo limitado de respuestas HTTP y firmas tecnológicas.
 - `tls.py` — metadatos de certificados, verificación y propiedades TLS negociadas.
 - `subdomains.py` — carga de wordlists, resolución DNS y filtrado wildcard.
@@ -47,7 +48,8 @@ Los módulos son pequeños y devuelven datos estructurados para que la CLI, los 
 - Las sondas HTTP activas en claro se limitan a puertos HTTP habituales.
 - La identificación tecnológica lee como máximo 64 KiB de respuesta y etiqueta la evidencia que justifica cada coincidencia.
 - Los valores de los informes HTML se escapan antes de renderizarse.
-- La enumeración de subdominios es opcional en el perfil completo.\n- El módulo `web` no sigue redirecciones, no envía formularios y no modifica datos de la aplicación.
+- La enumeración de subdominios es opcional en el perfil completo.
+- El módulo `web` no sigue redirecciones, no envía formularios y no modifica datos de la aplicación.
 - No se ejecutan exploits, ataques de credenciales, afirmaciones CVE ni comprobaciones intrusivas.
 
 ## Límites de interpretación
