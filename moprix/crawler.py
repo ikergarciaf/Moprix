@@ -217,8 +217,10 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
 
     def enqueue(candidate, depth):
         normal = _normalise(candidate)
-        if normal and _same_origin(normal, origin) and normal not in seen:
-            queue.append((normal, depth))
+        if normal and _same_origin(normal, origin):
+            parameters.update(k for k, _ in urllib.parse.parse_qsl(urllib.parse.urlsplit(normal).query, keep_blank_values=True))
+            if normal not in seen:
+                queue.append((normal, depth))
 
     for item in sitemap_seeds:
         enqueue(item, 1)
@@ -258,7 +260,28 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         page["title"] = " ".join("".join(parser.title_parts).split())[:200]
         page["links_found"] = len(parser.links)
         page["forms_found"] = len(parser.forms)
-        page["technology_hints"] = sorted(parser.technologies)
+        html_lower = result["body"].decode("utf-8", "replace").lower()
+        technology_hints = set(parser.technologies)
+        signatures = {
+            "WordPress": ("wp-content/", "wp-includes/"),
+            "Drupal": ("drupal.settings", "drupal.js"),
+            "Joomla": ("content=\\"joomla!", "com_content"),
+            "React": ("react-dom", "__react"),
+            "Next.js": ("__next_data__", "/_next/"),
+            "Vue.js": ("__vue__", "data-v-"),
+            "Angular": ("ng-version=", "ng-app"),
+            "jQuery": ("jquery",),
+            "Shopify": ("cdn.shopify.com", "shopify.theme"),
+            "Laravel": ("laravel_session",),
+        }
+        for name, markers in signatures.items():
+            if any(marker in html_lower for marker in markers):
+                technology_hints.add(name)
+        server = result["headers"].get("Server")
+        powered = result["headers"].get("X-Powered-By")
+        if server: technology_hints.add("Server header: " + server[:100])
+        if powered: technology_hints.add("X-Powered-By: " + powered[:100])
+        page["technology_hints"] = sorted(technology_hints)
         for form in parser.forms:
             action = _normalise(form["action"], current) if form["action"] else current
             forms.append({"page": current, "method": form["method"],
