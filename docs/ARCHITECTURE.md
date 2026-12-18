@@ -56,7 +56,7 @@ moprix reports observations, not proof that a vulnerability exists or that a sys
 - Technology signatures can produce false positives.
 - Header grades are indicative, not a complete application security rating.
 - CORS and advertised HTTP methods require manual interpretation in the context of the application's intended policy.
-- TLS reports the negotiated protocol and cipher for one connection; it does not enumerate every protocol version or cipher the endpoint supports.
+- TLS reports the negotiated protocol and cipher for the inspection connection; it does not enumerate every protocol version or cipher the endpoint supports. Certificate trust evaluation performs a second handshake.
 - DNS wildcard filtering is heuristic. Wordlist results are not exhaustive.
 - The crawler only sees pages reachable through discovered links or supported sitemap entries within its budgets. JavaScript-rendered routes, authenticated areas, unlinked paths, forms requiring interaction and content blocked by robots.txt may not be discovered.
 - HTTP checks may encounter redirects or server-specific behaviour; findings should be confirmed manually.
