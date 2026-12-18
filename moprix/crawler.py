@@ -229,7 +229,8 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         current, depth = queue.popleft()
         if current in seen: continue
         seen.add(current)
-        if not robots.can_fetch(USER_AGENT, current):
+        # robots.txt User-agent matching uses the product token, not the full HTTP header.
+        if not robots.can_fetch("moprix", current):
             robots_blocked.append(current)
             continue
         result = paced_fetch(current)
