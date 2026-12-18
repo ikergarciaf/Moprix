@@ -183,7 +183,7 @@ The PDF report is the recommended deliverable for sharing: it includes an execut
 - Header grades are indicative; they are not a complete security rating.
 - TLS output reports the negotiated protocol, not every protocol version the server may support.
 - Subdomain discovery sends DNS queries for each wordlist entry and is opt-in in the standard full scan.
-- The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
+- Header and fingerprint checks do not follow redirects. The `web` command sends one GET request (with a harmless test Origin) and one OPTIONS request. It does not follow redirects, submit forms or modify application data.
 - The `crawl` command follows only discovered same-origin links, uses sequential requests, respects `robots.txt` when it is available, does not follow redirects or submit forms, and enforces page, depth, request, response-size and delay limits. It records linked assets but does not fetch them. It does not brute-force paths.
 - The crawler records form field names only; it does not collect submitted values or password/hidden fields.
 - CORS observations are indicators and require manual validation against the application's intended origin policy. An advertised HTTP method is not automatically a vulnerability.
