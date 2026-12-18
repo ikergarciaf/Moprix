@@ -21,7 +21,7 @@ def analyze(url: str, timeout: float=5.0, verify_tls: bool=True) -> dict:
     if "://" not in url: url="https://"+url
     ctx=ssl.create_default_context()
     if not verify_tls: ctx.check_hostname=False; ctx.verify_mode=ssl.CERT_NONE
-    req=urllib.request.Request(url,headers={"User-Agent":"MopriX/0.4 (+passive technology identification)","Range":"bytes=0-65535"})
+    req=urllib.request.Request(url,headers={"User-Agent":"moprix/0.9.0 (+https://github.com/ikergarciaf/moprix)","Range":"bytes=0-65535"})
     try:
         with urllib.request.urlopen(req,timeout=timeout,context=ctx) as response:
             headers=dict(response.headers); final=response.geturl()
