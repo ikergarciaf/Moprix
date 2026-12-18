@@ -128,7 +128,7 @@ moprix subdomains example.com
 # Escaneo completo estándar (los subdominios siguen siendo opcionales)
 moprix all example.com
 
-# Incluir subdominios y exportar un informe HTML
+# Incluir subdominios y exportar un informe PDF
 moprix all example.com --include-subdomains -o informe.pdf
 ```
 
