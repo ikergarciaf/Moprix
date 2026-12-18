@@ -180,7 +180,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
     if not start_url: raise ValueError("Invalid crawler URL.")
     origin = _origin(start_url)
     if max_pages < 1 or max_pages > 500: raise ValueError("max_pages must be between 1 and 500.")
-    if max_depth < 0 or max_depth > 10: raise ValueError("max_depth must be between 0 and 10.")
+    if max_depth < 0 or max_depth > 10: raise ValueError("max_depth must be between 0 and 10.")\n    if max_requests < 1 or max_requests > 1000: raise ValueError("max_requests must be between 1 and 1000.")
     if delay < 0.5 or delay > 60: raise ValueError("delay must be between 0.5 and 60 seconds.")
     if timeout <= 0 or max_bytes < 1024: raise ValueError("timeout must be positive and max_bytes at least 1024.")
 
@@ -198,7 +198,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
 
     robots, robots_info = _robots(paced_fetch, start_url, origin)
     sitemap_seeds, sitemap_results = [], []
-    for sitemap in robots_info["sitemaps"][:5]:
+    for sitemap in robots_info["sitemaps"][:5]:\n        if request_count >= max_requests: break
         urls, status = _sitemap_urls(paced_fetch, sitemap, origin)
         sitemap_seeds.extend(urls)
         sitemap_results.append({"url": sitemap, "status": status, "urls_found": len(urls)})
@@ -216,7 +216,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
     for item in sitemap_seeds:
         enqueue(item, 1)
 
-    while queue and len(pages) < max_pages:
+    while queue and len(pages) < max_pages and request_count < max_requests:
         current, depth = queue.popleft()
         if current in seen:
             continue
@@ -275,10 +275,10 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
 
     return {
         "url": start_url, "origin": "{}://{}:{}".format(*origin),
-        "limits": {"max_pages": max_pages, "max_depth": max_depth, "delay_seconds": delay,
+        "limits": {"max_pages": max_pages, "max_depth": max_depth, "max_requests": max_requests, "delay_seconds": delay,
                    "timeout_seconds": timeout, "max_bytes_per_response": max_bytes},
         "robots": robots_info, "sitemaps": sitemap_results,
-        "pages": pages, "pages_visited": len(pages), "forms": forms,
+        "pages": pages, "pages_visited": len(pages), "requests_made": request_count, "request_budget_exhausted": request_count >= max_requests, "forms": forms,
         "parameter_names": sorted(parameters), "resources": sorted(resources),
         "redirects": redirects, "robots_blocked": robots_blocked,
         "potentially_sensitive_paths": sensitive_hints, "errors": errors,
