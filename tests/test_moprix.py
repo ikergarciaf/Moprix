@@ -664,6 +664,24 @@ def test_crawler_observes_but_does_not_follow_redirects(monkeypatch):
     assert result["redirects_followed"] == 0
 
 
+def test_crawler_max_depth_zero_does_not_visit_sitemap_pages(monkeypatch):
+    from moprix import crawler
+    monkeypatch.setattr(crawler.time, "sleep", lambda *_: None)
+    calls = []
+    def fake_fetch(opener, url, timeout, max_bytes):
+        calls.append(url)
+        if url.endswith("/robots.txt"):
+            return {"status": 200, "headers": {}, "body": b"Sitemap: https://site.test/map.xml\n", "url": url}
+        if url.endswith("/map.xml"):
+            return {"status": 200, "headers": {}, "body": b"<urlset><url><loc>https://site.test/deep</loc></url></urlset>", "url": url}
+        return {"status": 200, "headers": {"Content-Type": "text/html"}, "body": b"<html><a href='/child'>child</a></html>", "url": url}
+    monkeypatch.setattr(crawler, "_fetch", fake_fetch)
+    result = crawler.crawl("https://site.test", max_depth=0, max_pages=10, max_requests=10, delay=0.5)
+    assert result["pages_visited"] == 1
+    assert "https://site.test/deep" not in calls
+    assert "https://site.test/child" not in calls
+
+
 def test_crawler_enforces_limits_and_rejects_invalid_targets():
     from moprix import crawler
     with pytest.raises(ValueError):
