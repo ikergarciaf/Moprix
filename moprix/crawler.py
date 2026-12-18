@@ -265,7 +265,7 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
         signatures = {
             "WordPress": ("wp-content/", "wp-includes/"),
             "Drupal": ("drupal.settings", "drupal.js"),
-            "Joomla": ("content=\\"joomla!", "com_content"),
+            "Joomla": ('content="joomla!', "com_content"),
             "React": ("react-dom", "__react"),
             "Next.js": ("__next_data__", "/_next/"),
             "Vue.js": ("__vue__", "data-v-"),
