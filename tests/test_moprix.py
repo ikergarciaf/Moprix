@@ -350,12 +350,19 @@ def test_fingerprint_detects_common_signatures(monkeypatch):
         def __exit__(self, *args): pass
         def geturl(self): return "https://example.test/"
         def read(self, size): return b"<html><head><title>Demo</title></head><body>/wp-content/themes/x</body></html>"
-    monkeypatch.setattr("moprix.fingerprint.urllib.request.urlopen", lambda *a, **k: Response())
+    monkeypatch.setattr("moprix.fingerprint._open_response", lambda *a, **k: Response())
     from moprix import fingerprint
     result = fingerprint.analyze("https://example.test")
     names = {x["name"] for x in result["technologies"]}
     assert result["title"] == "Demo"
     assert {"Nginx", "PHP", "WordPress"} <= names
+
+
+def test_http_assessment_redirect_handlers_do_not_follow(monkeypatch):
+    from moprix import headers, fingerprint
+    request = urllib.request.Request("https://example.test")
+    assert headers._NoRedirect().redirect_request(request, None, 302, "Found", {}, "https://outside.test") is None
+    assert fingerprint._NoRedirect().redirect_request(request, None, 302, "Found", {}, "https://outside.test") is None
 
 
 def test_fingerprint_html_is_bounded():
