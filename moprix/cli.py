@@ -3,12 +3,12 @@ from __future__ import annotations
 import argparse, ipaddress, sys
 from pathlib import Path
 from urllib.parse import urlparse
-from moprix import __version__, completions, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
+from moprix import __version__, completions, crawler, fingerprint, headers, ports, report, subdomains, tls, ui, web_assessment
 
 BANNER = """\n+------------------------------------------+\n|                  moprix                  |\n|       Network reconnaissance toolkit     |\n|                 v{v:<8}                 |\n+------------------------------------------+\n"""
 WEB_PORTS=[(443,"https"),(80,"http"),(8443,"https"),(8080,"http"),(8000,"http")]
 TLS_PORTS=(443,8443)
-COMMANDS={"quick","ports","headers","subdomains","tls","web","all","completion"}
+COMMANDS={"quick","ports","headers","subdomains","tls","web","crawl","all","completion"}
 
 def normalize_target(raw: str) -> str:
     host=urlparse(raw.strip() if "://" in raw else "//"+raw.strip()).hostname
@@ -46,7 +46,7 @@ def build_parser() -> argparse.ArgumentParser:
     common(sp); sp.add_argument("--port",type=int,default=443)
     sp=sub.add_parser("web",help="Low-impact web configuration checks (cookies, CORS and HTTP methods)")
     common(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
-    sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
+    sp=sub.add_parser("crawl",help="Bounded same-origin web surface discovery")\n    common(sp); sp.add_argument("--max-pages",type=int,default=30,help="Maximum HTML/resource URLs to visit (1-500)")\n    sp.add_argument("--max-depth",type=int,default=2,help="Maximum link depth (0-10)")\n    sp.add_argument("--delay",type=float,default=1.0,help="Minimum seconds between HTTP requests (0.5-60)")\n    sp.add_argument("--timeout",type=float,default=5.0,help="HTTP request timeout in seconds")\n    sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")\n    sp=sub.add_parser("all",help="Standard modules; subdomain discovery is opt-in")
     common(sp); port_opts(sp); sp.add_argument("--insecure",action="store_true",help="Skip TLS verification")
     sp.add_argument("--include-subdomains",action="store_true",help="Also enumerate subdomains")
     sp.add_argument("-w","--wordlist",help="Custom subdomain wordlist"); threads(sp)
@@ -128,7 +128,7 @@ def interactive() -> int:
     try:
         choice=input("\nSelect an option: ").strip()
         if choice=="0": return 0
-        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all","7":"web"}
+        mapping={"1":"quick","2":"ports","3":"headers","4":"subdomains","5":"tls","6":"all","7":"web","8":"crawl"}
         if choice not in mapping: ui.warn("Invalid option."); return 2
         target=input("Target (domain, IP or URL): ").strip()
         if not target: ui.warn("A target is required."); return 2
