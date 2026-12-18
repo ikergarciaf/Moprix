@@ -1,3 +1,4 @@
+| Descubrimiento web | Crawler del mismo origen con límites, respeto a robots.txt, formularios no enviados, enlaces y recursos observados |
 # moprix
 
 <p align="center">
@@ -27,8 +28,6 @@ Está desarrollada en Python. El reconocimiento de red utiliza la biblioteca est
 | Descubrimiento TCP | Escaneo TCP connect, etiquetas de servicio y recogida prudente de banners |
 | IPv4 / IPv6 | Resuelve nombres y admite objetivos IPv4 e IPv6 |
 | Auditoría HTTP | Revisa cabeceras de seguridad y explica directivas ausentes o débiles |
-| Configuración web | Comprueba atributos de cookies, comportamiento CORS y métodos HTTP anunciados mediante OPTIONS |\n| Descubrimiento web | Crawler del mismo origen con límites, robots.txt, formularios no enviados, enlaces y recursos observados |
-| Descubrimiento web | Crawler del mismo origen con límites, respeto a robots.txt, formularios no enviados, enlaces y recursos observados |
 | Indicios tecnológicos | Analiza cabeceras observables y una muestra limitada de HTML |
 | Inspección TLS | Examina metadatos del certificado, confianza, protocolo y cifrado negociados |
 | Descubrimiento DNS | Enumeración opcional de subdominios mediante wordlist y filtrado comodín básico |
