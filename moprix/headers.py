@@ -6,6 +6,21 @@ import ssl
 import urllib.error
 import urllib.request
 
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Do not let an HTTP check leave the URL explicitly supplied by the operator."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def _open_response(request, timeout: float, context):
+    opener = urllib.request.build_opener(
+        urllib.request.HTTPSHandler(context=context), _NoRedirect()
+    )
+    return opener.open(request, timeout=timeout)
+
 # header -> (severity, why it matters)
 CHECKS = {
     "Strict-Transport-Security": ("high", "Forces HTTPS and mitigates SSL-stripping attacks."),
@@ -89,7 +104,7 @@ def audit(url: str, timeout: float = 5.0, verify_tls: bool = True) -> dict:
         ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(url, method="GET", headers={"User-Agent": "moprix/0.9.0"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as resp:
+        with _open_response(req, timeout, ctx) as resp:
             headers, status, final = dict(resp.headers), resp.status, resp.geturl()
     except urllib.error.HTTPError as exc:  # 4xx/5xx still carry headers
         headers, status, final = dict(exc.headers), exc.code, url
