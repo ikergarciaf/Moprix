@@ -222,8 +222,9 @@ def crawl(url: str, *, max_pages: int = 30, max_depth: int = 2,
             if normal not in seen:
                 queue.append((normal, depth))
 
-    for item in sitemap_seeds:
-        enqueue(item, 1)
+    if max_depth > 0:
+        for item in sitemap_seeds:
+            enqueue(item, 1)
 
     while queue and len(pages) < max_pages and request_count < max_requests:
         current, depth = queue.popleft()
