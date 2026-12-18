@@ -148,7 +148,7 @@ moprix subdomains example.com
 # Standard full scan (subdomains remain opt-in)
 moprix all example.com
 
-# Include subdomains and export an HTML report
+# Include subdomains and export a PDF report
 moprix all example.com --include-subdomains -o report.pdf
 ```
 
